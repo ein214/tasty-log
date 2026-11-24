@@ -9,8 +9,7 @@ apps/web/src/app/
 ├── layout.tsx                   # html lang="ko", 폰트, Providers(QueryClient, Toaster)
 ├── manifest.ts                  # PWA manifest
 ├── (auth)/
-│   ├── login/page.tsx
-│   └── signup/page.tsx
+│   └── login/page.tsx           # "카카오로 시작하기" 버튼 하나 (가입·로그인 통합)
 └── (app)/
     ├── layout.tsx               # AppShell: 모바일 하단 탭 / 데스크톱 사이드 내비
     ├── page.tsx                 # Screen 01 Home            → /
@@ -119,7 +118,7 @@ ReviewForm
 
 ### Screen 06 — My (`/my`)
 
-- 프로필(닉네임·이메일) · `LevelBadge` + `LevelProgress` + 다음 칭호 안내
+- 프로필(닉네임) · `LevelBadge` + `LevelProgress` + 다음 칭호 안내
 - `AchievementGrid` 미리보기 → `/my/achievements`(획득/미획득 탭, 진행도 바, 획득일)
 - `CategoryBreakdown`, `CountryBreakdown` (막대 + 숫자)
 - 블로그 초안 목록 링크(`/articles`) · 설정(`/my/settings`) · 로그아웃

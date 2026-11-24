@@ -16,6 +16,9 @@ export function createDataSourceOptions(): DataSourceOptions {
     ssl: env.DATABASE_SSL ? { rejectUnauthorized: true } : false,
     entities,
     migrations,
+    // 확장은 마이그레이션에서만 설치한다. UUID는 PG13+ 내장 gen_random_uuid()를 쓴다.
+    installExtensions: false,
+    uuidExtension: 'pgcrypto',
     synchronize: false,
     migrationsRun: false,
     logging:

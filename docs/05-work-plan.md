@@ -9,20 +9,20 @@
 
 **완료 기준**: 사용자가 로그인 후 제품을 평가하고 다시 조회할 수 있다.
 
-| #    | 작업                | 산출물                                                                                                                      | 검증                                         |
-| ---- | ------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| 1.1  | 모노레포 초기화     | 루트 `package.json`(npm workspaces), `tsconfig.base.json`(strict), ESLint/Prettier, `.editorconfig`, `.gitignore`, `.nvmrc` | `npm install` 성공                           |
-| 1.2  | `packages/shared`   | 빌드 설정, 평점·길이 상수, 평점 검증 함수 + 테스트                                                                          | Vitest                                       |
-| 1.3  | `apps/api` 골격     | NestJS, 환경변수 Zod 검증, `/api/v1` prefix, ValidationPipe, Swagger, 에러 필터, 요청 로깅, `/health`                       | e2e 테스트: health 200                       |
-| 1.4  | DB 연결             | TypeORM DataSource, 마이그레이션 실행 스크립트, `docker-compose.yml`(PostgreSQL·MinIO)                                      | 빈 마이그레이션 실행                         |
-| 1.5  | `apps/web` 골격     | Next.js, Tailwind, shadcn/ui 초기화, 디자인 토큰, `/api` 프록시, 한국어 기본 레이아웃                                       | `next build`                                 |
-| 1.6  | 품질 스크립트·CI    | 루트 `typecheck`/`lint`/`test`/`build`, GitHub Actions(PostgreSQL 서비스 포함)                                              | 로컬에서 전체 통과                           |
-| 1.7  | 스키마 마이그레이션 | 전체 테이블·제약·인덱스 + 참조 데이터 시드 ([02-database](02-database.md))                                                  | 마이그레이션 up/down 왕복                    |
-| 1.8  | 인증                | users·sessions, scrypt 해시, 가입/로그인/로그아웃/me/탈퇴, SessionGuard, rate limit                                         | 단위: 해시·토큰 / 통합: 흐름·로그아웃 후 401 |
-| 1.9  | 카테고리·제품       | `GET /categories`, products find-or-create(정규화 키), 검색                                                                 | 단위: 이름 정규화 / 통합: 중복 미생성        |
-| 1.10 | 평가 CRUD           | 생성(멱등)·조회·수정·삭제, 세부 평가 검증, 사용자 격리                                                                      | 단위: 검증 규칙 / 통합: CRUD·격리·멱등       |
-| 1.11 | 이미지 업로드       | ObjectStorage(S3 + 테스트용 메모리), sharp 검증·리사이즈·EXIF 제거, 스트리밍                                                | 통합: 업로드·조회·삭제·위조 MIME 거부        |
-| 1.12 | 최소 UI             | 로그인/가입, 평가 작성(Quick+Detailed+사진), 평가 목록(기본), 상세                                                          | 수동 확인 + 컴포넌트 테스트 일부             |
+| #    | 작업                | 산출물                                                                                                                                            | 검증                                                                                               |
+| ---- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 1.1  | 모노레포 초기화     | 루트 `package.json`(npm workspaces), `tsconfig.base.json`(strict), ESLint/Prettier, `.editorconfig`, `.gitignore`, `.nvmrc`                       | `npm install` 성공                                                                                 |
+| 1.2  | `packages/shared`   | 빌드 설정, 평점·길이 상수, 평점 검증 함수 + 테스트                                                                                                | Vitest                                                                                             |
+| 1.3  | `apps/api` 골격     | NestJS, 환경변수 Zod 검증, `/api/v1` prefix, ValidationPipe, Swagger, 에러 필터, 요청 로깅, `/health`                                             | e2e 테스트: health 200                                                                             |
+| 1.4  | DB 연결             | TypeORM DataSource, 마이그레이션 실행 스크립트, `docker-compose.yml`(PostgreSQL·MinIO)                                                            | 빈 마이그레이션 실행                                                                               |
+| 1.5  | `apps/web` 골격     | Next.js, Tailwind, shadcn/ui 초기화, 디자인 토큰, `/api` 프록시, 한국어 기본 레이아웃                                                             | `next build`                                                                                       |
+| 1.6  | 품질 스크립트·CI    | 루트 `typecheck`/`lint`/`test`/`build`, GitHub Actions(PostgreSQL 서비스 포함)                                                                    | 로컬에서 전체 통과                                                                                 |
+| 1.7  | 스키마 마이그레이션 | 전체 테이블·제약·인덱스 + 참조 데이터 시드 ([02-database](02-database.md))                                                                        | 마이그레이션 up/down 왕복                                                                          |
+| 1.8  | 인증                | 카카오 OAuth(state 검증, KakaoClient 분리), auth_identities·sessions, 로그아웃/me/탈퇴(재인증·연결 끊기), SessionGuard, rate limit, `/login` 화면 | 단위: next 경로 검증·세션 토큰 / 통합: 가짜 카카오로 로그인·로그아웃 후 401·state 불일치 거부·탈퇴 |
+| 1.9  | 카테고리·제품       | `GET /categories`, products find-or-create(정규화 키), 검색                                                                                       | 단위: 이름 정규화 / 통합: 중복 미생성                                                              |
+| 1.10 | 평가 CRUD           | 생성(멱등)·조회·수정·삭제, 세부 평가 검증, 사용자 격리                                                                                            | 단위: 검증 규칙 / 통합: CRUD·격리·멱등                                                             |
+| 1.11 | 이미지 업로드       | ObjectStorage(S3 + 테스트용 메모리), sharp 검증·리사이즈·EXIF 제거, 스트리밍                                                                      | 통합: 업로드·조회·삭제·위조 MIME 거부                                                              |
+| 1.12 | 최소 UI             | 로그인/가입, 평가 작성(Quick+Detailed+사진), 평가 목록(기본), 상세                                                                                | 수동 확인 + 컴포넌트 테스트 일부                                                                   |
 
 ## Phase 2 — Critic Experience
 

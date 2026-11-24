@@ -27,12 +27,10 @@ describe('DB 스키마 제약 (e2e)', () => {
     await db.destroy();
   });
 
-  async function createUser(
-    email = `${randomUUID()}@test.dev`,
-  ): Promise<string> {
+  async function createUser(nickname = '평론가'): Promise<string> {
     const [row] = await db.query<{ id: string }[]>(
-      `INSERT INTO users (email, password_hash, nickname) VALUES ($1, 'hash', '평론가') RETURNING id`,
-      [email],
+      'INSERT INTO users (nickname) VALUES ($1) RETURNING id',
+      [nickname],
     );
     return row!.id;
   }
@@ -125,12 +123,42 @@ describe('DB 스키마 제약 (e2e)', () => {
     });
   });
 
-  describe('users', () => {
-    it('이메일은 대소문자 무관하게 유니크하다', async () => {
-      await createUser('Critic@Test.dev');
-      await expect(createUser('critic@test.dev')).rejects.toThrow(
-        /uq_users_email/,
+  describe('users / auth_identities', () => {
+    it('사용자 테이블에 이메일·비밀번호 컬럼이 없다', async () => {
+      const rows = await db.query<{ column_name: string }[]>(
+        `SELECT column_name FROM information_schema.columns WHERE table_name = 'users' ORDER BY ordinal_position`,
       );
+      expect(rows.map((r) => r.column_name)).toEqual([
+        'id',
+        'nickname',
+        'created_at',
+        'updated_at',
+      ]);
+    });
+
+    it('같은 카카오 계정은 한 사용자에게만 연결된다', async () => {
+      const link = async (userId: string, kakaoId: string) =>
+        db.query(
+          `INSERT INTO auth_identities (user_id, provider, provider_user_id) VALUES ($1, 'kakao', $2)`,
+          [userId, kakaoId],
+        );
+      const first = await createUser();
+      await link(first, '1234567890');
+      await expect(link(await createUser(), '1234567890')).rejects.toThrow(
+        /uq_auth_identities_provider_user/,
+      );
+      await expect(link(first, '999')).rejects.toThrow(
+        /uq_auth_identities_user_provider/,
+      );
+    });
+
+    it('지원하지 않는 provider는 거부된다', async () => {
+      await expect(
+        db.query(
+          `INSERT INTO auth_identities (user_id, provider, provider_user_id) VALUES ($1, 'google', 'g1')`,
+          [await createUser()],
+        ),
+      ).rejects.toThrow(/ck_auth_identities_provider/);
     });
   });
 
@@ -303,6 +331,10 @@ describe('DB 스키마 제약 (e2e)', () => {
         [userId],
       );
       await db.query(
+        `INSERT INTO auth_identities (user_id, provider, provider_user_id) VALUES ($1, 'kakao', '42')`,
+        [userId],
+      );
+      await db.query(
         `INSERT INTO user_achievements (user_id, achievement_id)
          SELECT $1, id FROM achievements WHERE code = 'first_sip'`,
         [userId],
@@ -321,6 +353,7 @@ describe('DB 스키마 제약 (e2e)', () => {
         expect(Number(row!.n)).toBe(0);
       }
       expect(await count('sessions')).toBe(0);
+      expect(await count('auth_identities')).toBe(0);
       expect(await count('user_achievements')).toBe(0);
       expect(await count('tasting_logs')).toBe(1);
       expect(await count('achievements')).toBe(7);

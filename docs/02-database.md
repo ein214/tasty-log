@@ -8,6 +8,7 @@
 ```mermaid
 erDiagram
   users ||--o{ sessions : has
+  users ||--|{ auth_identities : "signs in with"
   users ||--o{ products : owns
   users ||--o{ tasting_logs : writes
   users ||--o{ user_achievements : unlocks
@@ -29,16 +30,23 @@ erDiagram
 
   users {
     uuid id PK
-    citext email UK
-    text password_hash
     varchar nickname
     timestamptz created_at
     timestamptz updated_at
+  }
+  auth_identities {
+    uuid id PK
+    uuid user_id FK
+    varchar provider "kakao"
+    varchar provider_user_id
+    timestamptz created_at
+    timestamptz last_login_at
   }
   sessions {
     uuid id PK
     uuid user_id FK
     char token_hash UK "SHA-256 hex"
+    timestamptz authenticated_at "카카오 로그인 시각"
     timestamptz expires_at
     timestamptz last_used_at
     timestamptz created_at
@@ -152,11 +160,19 @@ erDiagram
 
 ### users
 
-| 컬럼          | 타입          | 제약                                                            |
-| ------------- | ------------- | --------------------------------------------------------------- |
-| email         | `citext`      | NOT NULL, UNIQUE — 대소문자 무관 중복 방지 (`citext` 확장 필요) |
-| password_hash | `text`        | NOT NULL — `scrypt$N$r$p$salt$hash` 형식                        |
-| nickname      | `varchar(30)` | NOT NULL, 앞뒤 공백 제거 후 1~30자                              |
+| 컬럼     | 타입          | 제약                               |
+| -------- | ------------- | ---------------------------------- |
+| nickname | `varchar(30)` | NOT NULL, 앞뒤 공백 제거 후 1~30자 |
+
+- 이메일·비밀번호를 저장하지 않는다. 로그인은 카카오 전용 ([D-03](06-decisions.md)).
+
+### auth_identities
+
+- 외부 로그인 수단과 사용자 연결. `provider`는 `CHECK (provider IN ('kakao'))`.
+- `provider_user_id`: 카카오 회원번호(숫자)를 문자열로 저장 (`varchar(64)`).
+- `UNIQUE(provider, provider_user_id)` — 같은 카카오 계정은 하나의 사용자에만 연결
+- `UNIQUE(user_id, provider)` — 사용자당 카카오 계정 1개
+- `ON DELETE CASCADE` (users)
 
 ### sessions
 
@@ -164,6 +180,7 @@ erDiagram
 - 인덱스: `UNIQUE(token_hash)`, `(user_id)`
 - `ON DELETE CASCADE` (users)
 - 만료: 30일 슬라이딩. 만료된 세션은 조회 시 무시하고 주기적 정리
+- `authenticated_at`: 카카오 로그인을 실제로 거친 시각. 탈퇴 같은 민감 작업의 재인증 판정에 쓴다(슬라이딩 연장으로 바뀌지 않음)
 
 ### categories / attribute_definitions (참조 데이터)
 
@@ -262,7 +279,7 @@ erDiagram
 
 - PK: `uuid` (`gen_random_uuid()`), 외부 노출 ID와 동일
 - 모든 시각: `timestamptz`, UTC 저장
-- 필요한 확장: `pgcrypto`(PG13+는 기본 내장 `gen_random_uuid`), `citext`, `pg_trgm`
+- 필요한 확장: `pg_trgm` (`gen_random_uuid`는 PG13+ 기본 내장)
 - 마이그레이션 = 스키마 + 참조 데이터 시드. 개발용 샘플 데이터는 별도 `seed:dev` 스크립트
 
 ## 5. 랭킹 산출 쿼리(참고)

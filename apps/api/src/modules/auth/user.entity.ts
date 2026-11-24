@@ -6,18 +6,11 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
+/** 로그인은 카카오 전용이라 이메일·비밀번호를 저장하지 않는다 (D-03) */
 @Entity({ name: 'users' })
 export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
-
-  /** citext — 대소문자 무관 유니크 */
-  @Column({ type: 'citext' })
-  email: string;
-
-  /** 응답 직렬화에 절대 포함하지 않는다 */
-  @Column({ name: 'password_hash', type: 'text', select: false })
-  passwordHash: string;
 
   @Column({ type: 'varchar', length: 30 })
   nickname: string;

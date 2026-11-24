@@ -13,27 +13,39 @@ export class InitialSchema1764000001000 implements MigrationInterface {
   name = 'InitialSchema1764000001000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
+    // 로그인은 카카오 전용이라 이메일·비밀번호를 저장하지 않는다 (D-03)
     await queryRunner.query(`
       CREATE TABLE users (
-        id            uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
-        email         citext      NOT NULL,
-        password_hash text        NOT NULL,
-        nickname      varchar(30) NOT NULL,
-        created_at    timestamptz NOT NULL DEFAULT now(),
-        updated_at    timestamptz NOT NULL DEFAULT now(),
-        CONSTRAINT uq_users_email UNIQUE (email),
-        CONSTRAINT ck_users_email_length CHECK (char_length(email) BETWEEN 3 AND 254),
+        id         uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+        nickname   varchar(30) NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now(),
         CONSTRAINT ck_users_nickname CHECK (nickname = btrim(nickname) AND char_length(nickname) >= 1)
       )`);
 
     await queryRunner.query(`
+      CREATE TABLE auth_identities (
+        id               uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id          uuid        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        provider         varchar(20) NOT NULL,
+        provider_user_id varchar(64) NOT NULL,
+        created_at       timestamptz NOT NULL DEFAULT now(),
+        last_login_at    timestamptz NOT NULL DEFAULT now(),
+        CONSTRAINT uq_auth_identities_provider_user UNIQUE (provider, provider_user_id),
+        CONSTRAINT uq_auth_identities_user_provider UNIQUE (user_id, provider),
+        CONSTRAINT ck_auth_identities_provider CHECK (provider IN ('kakao')),
+        CONSTRAINT ck_auth_identities_provider_user_id CHECK (char_length(provider_user_id) >= 1)
+      )`);
+
+    await queryRunner.query(`
       CREATE TABLE sessions (
-        id           uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
-        user_id      uuid        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-        token_hash   char(64)    NOT NULL,
-        expires_at   timestamptz NOT NULL,
-        last_used_at timestamptz NOT NULL DEFAULT now(),
-        created_at   timestamptz NOT NULL DEFAULT now(),
+        id               uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id          uuid        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        token_hash       char(64)    NOT NULL,
+        authenticated_at timestamptz NOT NULL DEFAULT now(),
+        expires_at       timestamptz NOT NULL,
+        last_used_at     timestamptz NOT NULL DEFAULT now(),
+        created_at       timestamptz NOT NULL DEFAULT now(),
         CONSTRAINT uq_sessions_token_hash UNIQUE (token_hash)
       )`);
     await queryRunner.query(
@@ -268,6 +280,7 @@ export class InitialSchema1764000001000 implements MigrationInterface {
       'attribute_definitions',
       'categories',
       'sessions',
+      'auth_identities',
       'users',
     ]) {
       await queryRunner.query(`DROP TABLE ${table}`);

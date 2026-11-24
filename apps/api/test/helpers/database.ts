@@ -4,6 +4,7 @@ import { createDataSourceOptions } from '../../src/database/data-source.js';
 /** 사용자 데이터 테이블. 참조 데이터(categories, attribute_definitions, achievements)는 유지한다. */
 const USER_DATA_TABLES = [
   'users',
+  'auth_identities',
   'sessions',
   'products',
   'tasting_logs',

@@ -1,4 +1,5 @@
 import type { DataSourceOptions } from 'typeorm';
+import { AuthIdentity } from '../modules/auth/auth-identity.entity.js';
 import { Session } from '../modules/auth/session.entity.js';
 import { User } from '../modules/auth/user.entity.js';
 import { AttributeDefinition } from '../modules/categories/attribute-definition.entity.js';
@@ -14,6 +15,7 @@ import { TastingLog } from '../modules/tasting-logs/tasting-log.entity.js';
  */
 export const entities: NonNullable<DataSourceOptions['entities']> = [
   User,
+  AuthIdentity,
   Session,
   Category,
   AttributeDefinition,

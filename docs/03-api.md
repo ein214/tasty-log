@@ -29,9 +29,8 @@
 | HTTP | code 예시                                                     |
 | ---- | ------------------------------------------------------------- |
 | 400  | `VALIDATION_FAILED`, `INVALID_ATTRIBUTE`, `CATEGORY_INACTIVE` |
-| 401  | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`                      |
+| 401  | `UNAUTHENTICATED`, `REAUTH_REQUIRED`                          |
 | 404  | `NOT_FOUND`                                                   |
-| 409  | `EMAIL_TAKEN`                                                 |
 | 413  | `FILE_TOO_LARGE`                                              |
 | 415  | `UNSUPPORTED_MEDIA_TYPE`                                      |
 | 422  | `PHOTO_LIMIT_EXCEEDED`                                        |
@@ -64,33 +63,43 @@
 
 ### 2.2 Auth — `/auth`
 
-| Method | Path             | 인증 | 설명                        |
-| ------ | ---------------- | ---- | --------------------------- |
-| POST   | `/auth/register` | ✗    | 가입 + 자동 로그인          |
-| POST   | `/auth/login`    | ✗    | 로그인                      |
-| POST   | `/auth/logout`   | ✓    | 현재 세션 폐기              |
-| GET    | `/auth/me`       | ✓    | 현재 사용자                 |
-| DELETE | `/auth/me`       | ✓    | 회원 탈퇴 (비밀번호 재확인) |
+카카오 로그인 전용이다. 비밀번호·이메일을 받지 않는다 ([D-03](06-decisions.md)).
+
+| Method | Path                   | 인증 | 설명                                                    |
+| ------ | ---------------------- | ---- | ------------------------------------------------------- |
+| GET    | `/auth/kakao`          | ✗    | 카카오 로그인 시작 → 302 카카오 인증 페이지             |
+| GET    | `/auth/kakao/callback` | ✗    | 카카오가 돌려보내는 주소 → 세션 발급 후 302 웹으로 이동 |
+| POST   | `/auth/logout`         | ✓    | 현재 세션 폐기                                          |
+| GET    | `/auth/me`             | ✓    | 현재 사용자                                             |
+| DELETE | `/auth/me`             | ✓    | 회원 탈퇴 (최근 10분 내 카카오 재로그인 필요)           |
 
 ```jsonc
-// POST /auth/register
-{ "email": "a@b.com", "password": "8~72자", "nickname": "우유평론가" }
-// 201 → Set-Cookie: tl_session=...
-{ "user": { "id": "uuid", "email": "a@b.com", "nickname": "우유평론가", "createdAt": "..." } }
+// GET /auth/kakao?next=/reviews/new
+// → Set-Cookie: tl_oauth_state=<랜덤>; HttpOnly; Max-Age=600
+// → 302 https://kauth.kakao.com/oauth/authorize?client_id=...&redirect_uri=...&response_type=code&state=...
 
-// POST /auth/login  { "email", "password" } → 200 { "user" } | 401 INVALID_CREDENTIALS
-// DELETE /auth/me   { "password" } → 204, 쿠키 삭제
+// GET /auth/kakao/callback?code=...&state=...
+// 성공 → Set-Cookie: tl_session=... → 302 {next 또는 /}
+// 실패(state 불일치, 사용자 취소, 카카오 오류) → 302 /login?error=kakao_failed
+
+// GET /auth/me → 200
+{ "user": { "id": "uuid", "nickname": "우유평론가", "createdAt": "..." } }
+
+// DELETE /auth/me
+// 최근 재인증 없음 → 401 REAUTH_REQUIRED (클라이언트는 /auth/kakao?next=/my/settings/delete 로 보냄)
+// 성공 → 204, 쿠키 삭제, 카카오 연결 끊기
 ```
 
-- 로그인 실패 메시지는 이메일 존재 여부를 구분하지 않는다.
-- IP 기준 rate limit (예: 10회/분).
+- `next`는 `/`로 시작하고 `//`로 시작하지 않는 앱 내부 경로만 허용한다(오픈 리다이렉트 방지). 그 외는 `/`.
+- 카카오 액세스 토큰은 저장하지 않는다.
+- IP 기준 rate limit (예: `/auth/kakao*` 30회/분).
 
 ### 2.3 Profile — `/profile`
 
-| Method | Path       | 설명                             |
-| ------ | ---------- | -------------------------------- |
-| GET    | `/profile` | 닉네임·이메일·가입일 + 현재 레벨 |
-| PATCH  | `/profile` | `{ "nickname" }` 수정            |
+| Method | Path       | 설명                      |
+| ------ | ---------- | ------------------------- |
+| GET    | `/profile` | 닉네임·가입일 + 현재 레벨 |
+| PATCH  | `/profile` | `{ "nickname" }` 수정     |
 
 ### 2.4 Categories — `/categories`
 
