@@ -66,9 +66,9 @@ erDiagram
     uuid user_id FK "PRD createdBy"
     uuid category_id FK
     varchar name
-    varchar normalized_name
+    text normalized_name
     varchar brand
-    varchar normalized_brand "'' if null"
+    text normalized_brand "'' if null"
     char origin_country_code "ISO 3166-1 a2"
     timestamptz created_at
     timestamptz updated_at
@@ -212,7 +212,8 @@ erDiagram
 
 ### photos
 
-- `user_id`를 중복 저장해 사진 스트리밍 시 조인 없이 소유권 확인
+- `user_id`를 중복 저장해 사진 스트리밍 시 조인 없이 소유권 확인. 복합 FK `(tasting_log_id, user_id) → tasting_logs(id, user_id) ON DELETE CASCADE`로 평가 소유자와 일치를 강제 (tasting_logs에 `UNIQUE(id, user_id)` 추가)
+- `storage_key`, `thumbnail_storage_key` 각각 UNIQUE
 - `UNIQUE(tasting_log_id, sort_order)` 는 재정렬을 어렵게 하므로 두지 않고 인덱스 `(tasting_log_id, sort_order)`만 둔다
 - 평가당 최대 5장은 서비스에서 `SELECT ... FOR UPDATE`(부모 평가 행 잠금) 후 개수 확인
 - `ON DELETE CASCADE` (tasting_logs). 스토리지 객체는 애플리케이션이 삭제
@@ -249,14 +250,22 @@ erDiagram
 - 사용자별 일일 생성 한도 판정과 실패 추적용. 프롬프트·응답 본문은 저장하지 않는다(개인정보 최소화).
 - 인덱스 `(user_id, created_at)`
 
-## 3. 공통 규칙
+## 3. 구현 메모 (Phase 1.7, 2026-11-24)
+
+- 마이그레이션: `1764000000000-EnableExtensions` → `1764000001000-InitialSchema` → `1764000002000-SeedReferenceData`. revert 3회 → run 왕복 확인.
+- 제약 이름은 `uq_`/`ck_`/`fk_`/`ix_` 접두사로 명시해 에러 처리·테스트에서 식별한다.
+- `normalized_name`·`normalized_brand`는 NFKC 정규화로 길이가 늘 수 있어 `text`로 두고, 원문(`name` 100자, `brand` 50자)에서 길이를 제한한다.
+- 엔티티는 Phase 1이 쓰는 8개 테이블만 작성했다. 업적·초안 테이블의 엔티티는 해당 모듈(Phase 3·4)과 함께 추가한다.
+- 제약 검증은 `apps/api/test/schema.e2e-spec.ts`(22건)가 실제 PostgreSQL에서 확인한다.
+
+## 4. 공통 규칙
 
 - PK: `uuid` (`gen_random_uuid()`), 외부 노출 ID와 동일
 - 모든 시각: `timestamptz`, UTC 저장
 - 필요한 확장: `pgcrypto`(PG13+는 기본 내장 `gen_random_uuid`), `citext`, `pg_trgm`
 - 마이그레이션 = 스키마 + 참조 데이터 시드. 개발용 샘플 데이터는 별도 `seed:dev` 스크립트
 
-## 4. 랭킹 산출 쿼리(참고)
+## 5. 랭킹 산출 쿼리(참고)
 
 랭킹은 저장하지 않는다. 사용자 1명의 평가 수는 수백 건 수준이므로, 필터가 적용된 평가 후보를 가져와 `packages/shared`의 순수 함수로 계산한다(테스트 용이). 데이터가 커지면 동일 규칙을 SQL로 옮긴다:
 
@@ -275,7 +284,7 @@ ORDER BY rating DESC, tasted_at DESC, product_id ASC   -- 최저순은 rating AS
 LIMIT $4;
 ```
 
-## 5. 회원 탈퇴 시 데이터 처리
+## 6. 회원 탈퇴 시 데이터 처리
 
 1. 사용자의 모든 사진 storage key 수집
 2. 트랜잭션: `DELETE FROM users WHERE id = $1` → sessions, products, tasting_logs, attribute values, photos, user_achievements, drafts, sources, generation_requests 모두 CASCADE (통합 테스트로 검증)
