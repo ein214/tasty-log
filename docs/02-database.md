@@ -151,25 +151,29 @@ erDiagram
 ## 2. 테이블 상세
 
 ### users
-| 컬럼 | 타입 | 제약 |
-|---|---|---|
-| email | `citext` | NOT NULL, UNIQUE — 대소문자 무관 중복 방지 (`citext` 확장 필요) |
-| password_hash | `text` | NOT NULL — `scrypt$N$r$p$salt$hash` 형식 |
-| nickname | `varchar(30)` | NOT NULL, 앞뒤 공백 제거 후 1~30자 |
+
+| 컬럼          | 타입          | 제약                                                            |
+| ------------- | ------------- | --------------------------------------------------------------- |
+| email         | `citext`      | NOT NULL, UNIQUE — 대소문자 무관 중복 방지 (`citext` 확장 필요) |
+| password_hash | `text`        | NOT NULL — `scrypt$N$r$p$salt$hash` 형식                        |
+| nickname      | `varchar(30)` | NOT NULL, 앞뒤 공백 제거 후 1~30자                              |
 
 ### sessions
+
 - 브라우저 쿠키에는 랜덤 32바이트 토큰 원문, DB에는 SHA-256 해시만 저장 → DB 유출 시에도 세션 탈취 불가
 - 인덱스: `UNIQUE(token_hash)`, `(user_id)`
 - `ON DELETE CASCADE` (users)
 - 만료: 30일 슬라이딩. 만료된 세션은 조회 시 무시하고 주기적 정리
 
 ### categories / attribute_definitions (참조 데이터)
+
 - 카테고리는 Enum이 아닌 **행**으로 관리 (FR-002). 코드는 애플리케이션이 의존하는 안정 식별자.
 - `attribute_definitions`: `UNIQUE(category_id, code)`, `CHECK (min_value < max_value)`
 - 시드(마이그레이션): 6개 카테고리, Milk만 `is_active = true`. Milk 세부 항목 4개(고소함 `nuttiness`, 진함 `richness`, 단맛 `sweetness`, 뒷맛 만족도 `aftertaste`), 범위 1~5.
 - 비활성 카테고리/항목은 신규 입력에서 제외하지만 기존 데이터는 그대로 조회된다(관계 보존).
 
 ### products
+
 - MVP에서는 **사용자 소유** 제품 (PRD §11). 다른 사용자와 공유하지 않는다.
 - `normalized_name`: 앞뒤 공백 제거 → 연속 공백 1개로 → NFKC 정규화 → 소문자. 표시용 `name`은 트림만 적용한 원문.
 - `normalized_brand`: 브랜드 없으면 `''` (NULL은 유니크 비교에서 서로 다르게 취급되므로 빈 문자열 사용)
@@ -178,16 +182,17 @@ erDiagram
 - 삭제 정책: 마지막 평가가 삭제되어도 product는 남긴다(자동완성에 재사용). 랭킹·통계는 평가가 있는 제품만 집계하므로 영향 없음.
 
 ### tasting_logs
-| 컬럼 | 제약 |
-|---|---|
-| rating | `numeric(2,1) NOT NULL CHECK (rating BETWEEN 0.5 AND 5.0 AND rating * 2 = trunc(rating * 2))` |
-| review_text | `text`, `CHECK (char_length(review_text) <= 1000)` |
-| purchase_country_code | `char(2)`, `CHECK (~ '^[A-Z]{2}$')` — 실제 코드 목록 검증은 애플리케이션 |
-| purchase_place | `varchar(100)` |
-| price_amount | `numeric(12,2) CHECK (price_amount >= 0)` |
-| currency_code | `char(3)` |
-| (복합) | `CHECK ((price_amount IS NULL) = (currency_code IS NULL))` — 가격과 통화는 함께 존재 |
-| client_request_id | `uuid NOT NULL`, `UNIQUE(user_id, client_request_id)` — 중복 저장 방지 |
+
+| 컬럼                  | 제약                                                                                          |
+| --------------------- | --------------------------------------------------------------------------------------------- |
+| rating                | `numeric(2,1) NOT NULL CHECK (rating BETWEEN 0.5 AND 5.0 AND rating * 2 = trunc(rating * 2))` |
+| review_text           | `text`, `CHECK (char_length(review_text) <= 1000)`                                            |
+| purchase_country_code | `char(2)`, `CHECK (~ '^[A-Z]{2}$')` — 실제 코드 목록 검증은 애플리케이션                      |
+| purchase_place        | `varchar(100)`                                                                                |
+| price_amount          | `numeric(12,2) CHECK (price_amount >= 0)`                                                     |
+| currency_code         | `char(3)`                                                                                     |
+| (복합)                | `CHECK ((price_amount IS NULL) = (currency_code IS NULL))` — 가격과 통화는 함께 존재          |
+| client_request_id     | `uuid NOT NULL`, `UNIQUE(user_id, client_request_id)` — 중복 저장 방지                        |
 
 - FK: `user_id → users ON DELETE CASCADE`, `product_id → products ON DELETE NO ACTION`
   - `RESTRICT`가 아닌 `NO ACTION`을 쓰는 이유: 회원 탈퇴 시 users CASCADE로 products와 tasting_logs가 한 문장 안에서 함께 삭제되는데, `NO ACTION`은 문장 종료 시점에 검사하므로 정상 처리된다. 단독 제품 삭제는 평가가 남아 있으면 거부된다.
@@ -199,42 +204,48 @@ erDiagram
   - `(user_id, purchase_country_code)` — 국가 필터·통계
 
 ### tasting_attribute_values
+
 - `UNIQUE(tasting_log_id, attribute_definition_id)` — 한 평가에서 항목 중복 금지
 - `CHECK (value BETWEEN 1 AND 5)` + 서비스에서 해당 정의의 min/max로 재검증
 - 항목이 평가 카테고리에 속하는지는 서비스에서 검증
 - `ON DELETE CASCADE` (tasting_logs)
 
 ### photos
+
 - `user_id`를 중복 저장해 사진 스트리밍 시 조인 없이 소유권 확인
 - `UNIQUE(tasting_log_id, sort_order)` 는 재정렬을 어렵게 하므로 두지 않고 인덱스 `(tasting_log_id, sort_order)`만 둔다
 - 평가당 최대 5장은 서비스에서 `SELECT ... FOR UPDATE`(부모 평가 행 잠금) 후 개수 확인
 - `ON DELETE CASCADE` (tasting_logs). 스토리지 객체는 애플리케이션이 삭제
 
 ### achievements / user_achievements
+
 - `achievements`는 시드 데이터. `condition_type` + `condition_params(jsonb)` + `target_value`로 판정 규칙을 데이터화
 
-| code | name | condition_type | params | target |
-|---|---|---|---|---|
-| `first_sip` | 첫 모금 | `TASTING_LOG_COUNT` | `{}` | 1 |
-| `milk_rookie` | 밀크 루키 | `DISTINCT_PRODUCTS_IN_CATEGORY` | `{"categoryCode":"milk"}` | 3 |
-| `milk_hunter` | 밀크 헌터 | `DISTINCT_PRODUCTS_IN_CATEGORY` | `{"categoryCode":"milk"}` | 10 |
-| `world_taster` | 월드 테이스터 | `DISTINCT_PURCHASE_COUNTRIES` | `{}` | 3 |
-| `tasting_researcher` | 테이스팅 연구원 | `DETAILED_TASTING_LOG_COUNT` | `{}` | 10 |
-| `food_columnist` | 미식 칼럼니스트 | `ARTICLE_DRAFT_COUNT` | `{}` | 3 |
-| `food_judge` | 미식 심사위원 | `DISTINCT_PRODUCTS` | `{}` | 30 |
+| code                 | name            | condition_type                  | params                    | target |
+| -------------------- | --------------- | ------------------------------- | ------------------------- | ------ |
+| `first_sip`          | 첫 모금         | `TASTING_LOG_COUNT`             | `{}`                      | 1      |
+| `milk_rookie`        | 밀크 루키       | `DISTINCT_PRODUCTS_IN_CATEGORY` | `{"categoryCode":"milk"}` | 3      |
+| `milk_hunter`        | 밀크 헌터       | `DISTINCT_PRODUCTS_IN_CATEGORY` | `{"categoryCode":"milk"}` | 10     |
+| `world_taster`       | 월드 테이스터   | `DISTINCT_PURCHASE_COUNTRIES`   | `{}`                      | 3      |
+| `tasting_researcher` | 테이스팅 연구원 | `DETAILED_TASTING_LOG_COUNT`    | `{}`                      | 10     |
+| `food_columnist`     | 미식 칼럼니스트 | `ARTICLE_DRAFT_COUNT`           | `{}`                      | 3      |
+| `food_judge`         | 미식 심사위원   | `DISTINCT_PRODUCTS`             | `{}`                      | 30     |
 
 - `user_achievements`: `UNIQUE(user_id, achievement_id)` — 중복 지급 방지. 지급은 `INSERT ... ON CONFLICT DO NOTHING`.
 - 평가 삭제 시 `user_achievements`는 유지, 진행도는 실데이터로 재계산(FR-008).
 
 ### 레벨 (테이블 없음)
+
 레벨은 `packages/shared`의 설정 상수로 관리하고 "서로 다른 제품 수"로 매번 계산한다. 저장하지 않으므로 삭제 시 자동 재계산된다(FR-007). 운영 중 변경이 잦아지면 테이블로 이전한다([D-08](06-decisions.md)).
 
 ### article_drafts / article_draft_sources
+
 - `article_type`: `travel | ranking | comparison` (`CHECK` 제약; 새 유형 추가는 마이그레이션 1줄)
 - `title varchar(200)`, `content_markdown text` (`CHECK char_length <= 50000`)
 - `article_draft_sources`: PRD의 `sourceTastingLogIds[]`를 관계 테이블로 정규화. `tasting_log_id`는 `ON DELETE CASCADE` — 원본 평가가 삭제되면 출처 연결만 사라지고 **초안 본문은 변경되지 않는다**(FR-005 삭제 정책).
 
 ### article_generation_requests
+
 - 사용자별 일일 생성 한도 판정과 실패 추적용. 프롬프트·응답 본문은 저장하지 않는다(개인정보 최소화).
 - 인덱스 `(user_id, created_at)`
 

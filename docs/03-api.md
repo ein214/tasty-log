@@ -5,44 +5,51 @@
 ## 1. 공통 규약
 
 ### 인증
+
 - 세션 쿠키 `tl_session` (httpOnly, Secure(운영), SameSite=Lax, Path=/, 30일 슬라이딩)
 - 별도 표시가 없는 모든 엔드포인트는 인증 필요. 미인증 → `401 UNAUTHENTICATED`
 - 다른 사용자의 리소스 → `404` (존재 여부 비노출)
 - 상태 변경 요청(POST/PATCH/DELETE)은 `Origin` 헤더가 허용 출처와 일치해야 한다(CSRF 방어; SameSite=Lax와 이중화)
 
 ### 에러 응답
+
 ```json
 {
   "error": {
     "code": "VALIDATION_FAILED",
     "message": "입력값을 확인해주세요.",
-    "details": [{ "field": "rating", "message": "평점은 0.5 단위여야 합니다." }],
+    "details": [
+      { "field": "rating", "message": "평점은 0.5 단위여야 합니다." }
+    ],
     "requestId": "c0a8..."
   }
 }
 ```
 
-| HTTP | code 예시 |
-|---|---|
-| 400 | `VALIDATION_FAILED`, `INVALID_ATTRIBUTE`, `CATEGORY_INACTIVE` |
-| 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS` |
-| 404 | `NOT_FOUND` |
-| 409 | `EMAIL_TAKEN` |
-| 413 | `FILE_TOO_LARGE` |
-| 415 | `UNSUPPORTED_MEDIA_TYPE` |
-| 422 | `PHOTO_LIMIT_EXCEEDED` |
-| 429 | `RATE_LIMITED`, `GENERATION_QUOTA_EXCEEDED` |
-| 502 | `GENERATION_FAILED` (LLM 오류·스키마 불일치) |
+| HTTP | code 예시                                                     |
+| ---- | ------------------------------------------------------------- |
+| 400  | `VALIDATION_FAILED`, `INVALID_ATTRIBUTE`, `CATEGORY_INACTIVE` |
+| 401  | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`                      |
+| 404  | `NOT_FOUND`                                                   |
+| 409  | `EMAIL_TAKEN`                                                 |
+| 413  | `FILE_TOO_LARGE`                                              |
+| 415  | `UNSUPPORTED_MEDIA_TYPE`                                      |
+| 422  | `PHOTO_LIMIT_EXCEEDED`                                        |
+| 429  | `RATE_LIMITED`, `GENERATION_QUOTA_EXCEEDED`                   |
+| 502  | `GENERATION_FAILED` (LLM 오류·스키마 불일치)                  |
 
 `message`는 사용자에게 그대로 보여줄 수 있는 한국어 문장이다.
 
 ### 페이지네이션
+
 요청 `?page=1&pageSize=20` (pageSize 최대 50)
+
 ```json
 { "items": [], "page": 1, "pageSize": 20, "total": 134 }
 ```
 
 ### 표기
+
 - 시각: ISO 8601 UTC (`2026-11-24T06:30:00.000Z`)
 - 평점: number (`4.5`), 가격: **string** (`"1280.00"`, 부동소수점 회피)
 - 국가: ISO 3166-1 alpha-2 대문자, 통화: ISO 4217 대문자
@@ -50,18 +57,20 @@
 ## 2. 엔드포인트
 
 ### 2.1 Health
-| Method | Path | 인증 | 설명 |
-|---|---|---|---|
-| GET | `/health` | ✗ | API·DB 연결 상태 |
+
+| Method | Path      | 인증 | 설명             |
+| ------ | --------- | ---- | ---------------- |
+| GET    | `/health` | ✗    | API·DB 연결 상태 |
 
 ### 2.2 Auth — `/auth`
-| Method | Path | 인증 | 설명 |
-|---|---|---|---|
-| POST | `/auth/register` | ✗ | 가입 + 자동 로그인 |
-| POST | `/auth/login` | ✗ | 로그인 |
-| POST | `/auth/logout` | ✓ | 현재 세션 폐기 |
-| GET | `/auth/me` | ✓ | 현재 사용자 |
-| DELETE | `/auth/me` | ✓ | 회원 탈퇴 (비밀번호 재확인) |
+
+| Method | Path             | 인증 | 설명                        |
+| ------ | ---------------- | ---- | --------------------------- |
+| POST   | `/auth/register` | ✗    | 가입 + 자동 로그인          |
+| POST   | `/auth/login`    | ✗    | 로그인                      |
+| POST   | `/auth/logout`   | ✓    | 현재 세션 폐기              |
+| GET    | `/auth/me`       | ✓    | 현재 사용자                 |
+| DELETE | `/auth/me`       | ✓    | 회원 탈퇴 (비밀번호 재확인) |
 
 ```jsonc
 // POST /auth/register
@@ -72,61 +81,84 @@
 // POST /auth/login  { "email", "password" } → 200 { "user" } | 401 INVALID_CREDENTIALS
 // DELETE /auth/me   { "password" } → 204, 쿠키 삭제
 ```
+
 - 로그인 실패 메시지는 이메일 존재 여부를 구분하지 않는다.
 - IP 기준 rate limit (예: 10회/분).
 
 ### 2.3 Profile — `/profile`
-| Method | Path | 설명 |
-|---|---|---|
-| GET | `/profile` | 닉네임·이메일·가입일 + 현재 레벨 |
-| PATCH | `/profile` | `{ "nickname" }` 수정 |
+
+| Method | Path       | 설명                             |
+| ------ | ---------- | -------------------------------- |
+| GET    | `/profile` | 닉네임·이메일·가입일 + 현재 레벨 |
+| PATCH  | `/profile` | `{ "nickname" }` 수정            |
 
 ### 2.4 Categories — `/categories`
-| Method | Path | 설명 |
-|---|---|---|
-| GET | `/categories` | 활성 카테고리 + 세부 평가 항목 (`?includeInactive=true` 시 비활성 포함 — 기존 기록 표시용) |
+
+| Method | Path          | 설명                                                                                       |
+| ------ | ------------- | ------------------------------------------------------------------------------------------ |
+| GET    | `/categories` | 활성 카테고리 + 세부 평가 항목 (`?includeInactive=true` 시 비활성 포함 — 기존 기록 표시용) |
 
 ```json
-{ "items": [{
-  "id": "uuid", "code": "milk", "name": "우유", "icon": "milk", "isActive": true,
-  "attributes": [{ "id": "uuid", "code": "nuttiness", "label": "고소함", "minValue": 1, "maxValue": 5, "displayOrder": 1 }]
-}]}
+{
+  "items": [
+    {
+      "id": "uuid",
+      "code": "milk",
+      "name": "우유",
+      "icon": "milk",
+      "isActive": true,
+      "attributes": [
+        {
+          "id": "uuid",
+          "code": "nuttiness",
+          "label": "고소함",
+          "minValue": 1,
+          "maxValue": 5,
+          "displayOrder": 1
+        }
+      ]
+    }
+  ]
+}
 ```
 
 ### 2.5 Products — `/products`
-| Method | Path | 설명 |
-|---|---|---|
-| GET | `/products?categoryCode=milk&q=메이지&page&pageSize` | 내 제품 검색 (평가 작성 시 자동완성) |
-| POST | `/products` | 제품 등록 `{ categoryCode, name, brand?, originCountryCode? }` (동일 정규화 키가 있으면 기존 제품 200 반환) |
-| GET | `/products/:id` | 제품 + 평가 이력(최신순) + 현재 대표 평가 ID |
+
+| Method | Path                                                 | 설명                                                                                                        |
+| ------ | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| GET    | `/products?categoryCode=milk&q=메이지&page&pageSize` | 내 제품 검색 (평가 작성 시 자동완성)                                                                        |
+| POST   | `/products`                                          | 제품 등록 `{ categoryCode, name, brand?, originCountryCode? }` (동일 정규화 키가 있으면 기존 제품 200 반환) |
+| GET    | `/products/:id`                                      | 제품 + 평가 이력(최신순) + 현재 대표 평가 ID                                                                |
 
 > 평가 작성 시에는 `/tasting-logs` 하나로 제품 find-or-create가 처리되므로, 별도 `POST /products` 호출은 필요 없다.
 
 ### 2.6 Tasting Logs — `/tasting-logs`
-| Method | Path | 설명 |
-|---|---|---|
-| GET | `/tasting-logs` | 목록 (필터·정렬·검색·페이지네이션) |
-| POST | `/tasting-logs` | 작성 (멱등) |
-| GET | `/tasting-logs/:id` | 상세 |
-| PATCH | `/tasting-logs/:id` | 수정 (세부 평가 나중 추가 포함) |
+
+| Method | Path                | 설명                                         |
+| ------ | ------------------- | -------------------------------------------- |
+| GET    | `/tasting-logs`     | 목록 (필터·정렬·검색·페이지네이션)           |
+| POST   | `/tasting-logs`     | 작성 (멱등)                                  |
+| GET    | `/tasting-logs/:id` | 상세                                         |
+| PATCH  | `/tasting-logs/:id` | 수정 (세부 평가 나중 추가 포함)              |
 | DELETE | `/tasting-logs/:id` | 삭제 (세부 값·사진·초안 출처 연결 함께 처리) |
 
 **GET 쿼리 파라미터**
 
-| 이름 | 예 | 설명 |
-|---|---|---|
-| `categoryCode` | `milk` | |
-| `countryCode` | `JP` | 구매 국가 |
-| `ratingMin`, `ratingMax` | `3.5`, `5` | 포함 범위 |
-| `q` | `메이지` | 제품명·브랜드 부분 일치 |
-| `sort` | `tasted_desc`(기본) · `tasted_asc` · `rating_desc` · `rating_asc` | 평점 동점 시 `tasted_at DESC, id DESC` |
-| `productId` | uuid | 제품별 이력 |
-| `page`, `pageSize` | | |
+| 이름                     | 예                                                                | 설명                                   |
+| ------------------------ | ----------------------------------------------------------------- | -------------------------------------- |
+| `categoryCode`           | `milk`                                                            |                                        |
+| `countryCode`            | `JP`                                                              | 구매 국가                              |
+| `ratingMin`, `ratingMax` | `3.5`, `5`                                                        | 포함 범위                              |
+| `q`                      | `메이지`                                                          | 제품명·브랜드 부분 일치                |
+| `sort`                   | `tasted_desc`(기본) · `tasted_asc` · `rating_desc` · `rating_asc` | 평점 동점 시 `tasted_at DESC, id DESC` |
+| `productId`              | uuid                                                              | 제품별 이력                            |
+| `page`, `pageSize`       |                                                                   |                                        |
 
 **POST 요청**
+
 ```jsonc
 {
-  "clientRequestId": "uuid",            // 폼 1회당 1개 생성. 재전송 시 동일 값
+  "clientRequestId": "uuid", // 폼 1회당 1개 생성. 재전송 시 동일 값
   "categoryCode": "milk",
   "product": { "name": "메이지 오이시이 우유", "brand": "메이지" }, // 또는 "productId": "uuid" (재평가)
   "rating": 4.5,
@@ -136,38 +168,71 @@
   "purchasePlace": "세븐일레븐 신주쿠점",
   "priceAmount": "238",
   "currencyCode": "JPY",
-  "attributes": [{ "code": "nuttiness", "value": 5 }] // 생략 = Quick Review
+  "attributes": [{ "code": "nuttiness", "value": 5 }], // 생략 = Quick Review
 }
 ```
 
 검증 규칙: 제품명 trim 후 1~100자, 평점 0.5~5.0 & 0.5 단위, 리뷰 ≤1000자, 가격·통화 동시 입력, 국가·통화 코드 목록 검증, 세부 항목은 해당 카테고리의 활성 항목만·범위 내 정수·중복 불가, 비활성 카테고리 불가, `productId` 사용 시 본인 소유 확인.
 
 **POST 응답** `201` (동일 `clientRequestId` 재요청 시 `200`, feedback은 빈 배열)
+
 ```jsonc
 {
-  "tastingLog": { /* TastingLogDetail */ },
+  "tastingLog": {/* TastingLogDetail */},
   "feedback": {
     "events": [
-      { "type": "ACHIEVEMENT_UNLOCKED", "achievementCode": "milk_rookie", "message": "밀크 루키 달성! ..." },
-      { "type": "NEW_TOP_RATED", "message": "새로운 최고 평점! ..." }
+      {
+        "type": "ACHIEVEMENT_UNLOCKED",
+        "achievementCode": "milk_rookie",
+        "message": "밀크 루키 달성! ...",
+      },
+      { "type": "NEW_TOP_RATED", "message": "새로운 최고 평점! ..." },
     ],
-    "primary": { /* 위 이벤트 중 표시 우선순위 1위 */ },
-    "level": { "before": 1, "after": 2, "leveledUp": true }
-  }
+    "primary": {/* 위 이벤트 중 표시 우선순위 1위 */},
+    "level": { "before": 1, "after": 2, "leveledUp": true },
+  },
 }
 ```
 
 **TastingLogDetail**
+
 ```jsonc
 {
   "id": "uuid",
-  "product": { "id": "uuid", "name": "...", "brand": "...", "category": { "code": "milk", "name": "우유" } },
-  "rating": 4.5, "reviewText": "...", "tastedAt": "...",
-  "purchaseCountryCode": "JP", "purchasePlace": "...", "priceAmount": "238.00", "currencyCode": "JPY",
-  "attributes": [{ "code": "nuttiness", "label": "고소함", "value": 5, "minValue": 1, "maxValue": 5 }],
-  "photos": [{ "id": "uuid", "thumbnailUrl": "/api/v1/photos/uuid?size=thumb", "url": "/api/v1/photos/uuid", "width": 1536, "height": 2048 }],
-  "isRepresentative": true,       // 랭킹 대표 평가 여부
-  "createdAt": "...", "updatedAt": "..."
+  "product": {
+    "id": "uuid",
+    "name": "...",
+    "brand": "...",
+    "category": { "code": "milk", "name": "우유" },
+  },
+  "rating": 4.5,
+  "reviewText": "...",
+  "tastedAt": "...",
+  "purchaseCountryCode": "JP",
+  "purchasePlace": "...",
+  "priceAmount": "238.00",
+  "currencyCode": "JPY",
+  "attributes": [
+    {
+      "code": "nuttiness",
+      "label": "고소함",
+      "value": 5,
+      "minValue": 1,
+      "maxValue": 5,
+    },
+  ],
+  "photos": [
+    {
+      "id": "uuid",
+      "thumbnailUrl": "/api/v1/photos/uuid?size=thumb",
+      "url": "/api/v1/photos/uuid",
+      "width": 1536,
+      "height": 2048,
+    },
+  ],
+  "isRepresentative": true, // 랭킹 대표 평가 여부
+  "createdAt": "...",
+  "updatedAt": "...",
 }
 ```
 
@@ -176,69 +241,88 @@
 **DELETE** `204`. 응답 바디 없음. 레벨·랭킹은 다음 조회 시 재계산된다.
 
 ### 2.7 Photos
-| Method | Path | 설명 |
-|---|---|---|
-| POST | `/tasting-logs/:id/photos` | multipart `file` 1장 업로드 → `201 Photo` |
-| DELETE | `/tasting-logs/:id/photos/:photoId` | 삭제 `204` |
-| PATCH | `/tasting-logs/:id/photos/order` | `{ "photoIds": [...] }` 순서 변경 |
-| GET | `/photos/:photoId?size=thumb\|full` | 이미지 스트림 (소유자만, `Cache-Control: private, max-age=86400`) |
+
+| Method | Path                                | 설명                                                              |
+| ------ | ----------------------------------- | ----------------------------------------------------------------- |
+| POST   | `/tasting-logs/:id/photos`          | multipart `file` 1장 업로드 → `201 Photo`                         |
+| DELETE | `/tasting-logs/:id/photos/:photoId` | 삭제 `204`                                                        |
+| PATCH  | `/tasting-logs/:id/photos/order`    | `{ "photoIds": [...] }` 순서 변경                                 |
+| GET    | `/photos/:photoId?size=thumb\|full` | 이미지 스트림 (소유자만, `Cache-Control: private, max-age=86400`) |
 
 제한: JPEG/PNG/WebP, 10MB, 평가당 5장. 서버에서 디코딩·메타데이터 제거·리사이즈(본 2048px, 썸네일 400px, WebP).
 
 ### 2.8 Rankings — `/rankings`
-| Method | Path | 설명 |
-|---|---|---|
-| GET | `/rankings?categoryCode=milk&countryCode=JP&order=desc&limit=10` | 제품 단위 순위 |
+
+| Method | Path                                                             | 설명           |
+| ------ | ---------------------------------------------------------------- | -------------- |
+| GET    | `/rankings?categoryCode=milk&countryCode=JP&order=desc&limit=10` | 제품 단위 순위 |
 
 - `order`: `desc`(최고 평점, 기본) · `asc`(최저 평점). `limit` 1~100 (기본 50). TOP 3/TOP 10은 클라이언트에서 `limit`으로 표현.
 - 대표 평가: 필터를 통과한 평가 중 `tasted_at DESC, created_at DESC, id DESC` 첫 번째.
 - 정렬: `rating`(order 방향) → `tasted_at DESC` → `product_id ASC`.
+
 ```json
-{ "items": [{
-  "rank": 1,
-  "product": { "id": "uuid", "name": "...", "brand": "..." },
-  "rating": 5.0,
-  "representativeTastingLogId": "uuid",
-  "tastedAt": "...",
-  "purchaseCountryCode": "JP",
-  "tastingCount": 3,
-  "thumbnailUrl": "/api/v1/photos/uuid?size=thumb"
-}]}
+{
+  "items": [
+    {
+      "rank": 1,
+      "product": { "id": "uuid", "name": "...", "brand": "..." },
+      "rating": 5.0,
+      "representativeTastingLogId": "uuid",
+      "tastedAt": "...",
+      "purchaseCountryCode": "JP",
+      "tastingCount": 3,
+      "thumbnailUrl": "/api/v1/photos/uuid?size=thumb"
+    }
+  ]
+}
 ```
+
 - `rank`는 단순 순번(1,2,3...)이다. 동점 공동 순위 표기는 하지 않는다(사용자 지정 동점 순위는 v1.1).
 
 ### 2.9 Statistics — `/statistics`
-| Method | Path | 응답 |
-|---|---|---|
-| GET | `/statistics/summary` | `{ tastingLogCount, distinctProductCount, averageRating, countryCount, level: { level, title, current, nextTarget, progress } }` |
-| GET | `/statistics/categories` | `{ items: [{ categoryCode, name, tastingLogCount, distinctProductCount }] }` |
-| GET | `/statistics/countries` | `{ items: [{ countryCode, tastingLogCount }] }` (국가 미입력은 `null` 한 항목) |
+
+| Method | Path                     | 응답                                                                                                                             |
+| ------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/statistics/summary`    | `{ tastingLogCount, distinctProductCount, averageRating, countryCount, level: { level, title, current, nextTarget, progress } }` |
+| GET    | `/statistics/categories` | `{ items: [{ categoryCode, name, tastingLogCount, distinctProductCount }] }`                                                     |
+| GET    | `/statistics/countries`  | `{ items: [{ countryCode, tastingLogCount }] }` (국가 미입력은 `null` 한 항목)                                                   |
 
 `averageRating`: 평가 기록 단위 평균, 소수 둘째 자리 반올림. 평가 없으면 `null`.
 
 ### 2.10 Achievements — `/achievements`
-| Method | Path | 설명 |
-|---|---|---|
-| GET | `/achievements` | 전체 업적 정의 |
-| GET | `/achievements/me` | 내 업적: 획득 여부, 획득 시각, 진행도 (호출 시 재판정 — 자가 복구) |
+
+| Method | Path               | 설명                                                               |
+| ------ | ------------------ | ------------------------------------------------------------------ |
+| GET    | `/achievements`    | 전체 업적 정의                                                     |
+| GET    | `/achievements/me` | 내 업적: 획득 여부, 획득 시각, 진행도 (호출 시 재판정 — 자가 복구) |
 
 ```json
-{ "items": [{
-  "code": "milk_hunter", "name": "밀크 헌터", "description": "우유 제품 10종 평가", "icon": "milk",
-  "unlocked": false, "unlockedAt": null,
-  "progress": { "current": 4, "target": 10 }
-}]}
+{
+  "items": [
+    {
+      "code": "milk_hunter",
+      "name": "밀크 헌터",
+      "description": "우유 제품 10종 평가",
+      "icon": "milk",
+      "unlocked": false,
+      "unlockedAt": null,
+      "progress": { "current": 4, "target": 10 }
+    }
+  ]
+}
 ```
 
 ### 2.11 Articles — `/articles`
-| Method | Path | 설명 |
-|---|---|---|
-| GET | `/articles` | 내 초안 목록 (페이지네이션, `updatedAt DESC`) |
-| POST | `/articles/generate` | 생성 + 초안 저장 |
-| GET | `/articles/:id` | 초안 상세 (출처 평가 요약·사진 목록 포함) |
-| PATCH | `/articles/:id` | `{ title?, contentMarkdown? }` 저장 |
-| DELETE | `/articles/:id` | 삭제 |
-| GET | `/articles/:id/export?format=markdown` | `text/markdown` 첨부 다운로드 (`Content-Disposition`) |
+
+| Method | Path                                   | 설명                                                  |
+| ------ | -------------------------------------- | ----------------------------------------------------- |
+| GET    | `/articles`                            | 내 초안 목록 (페이지네이션, `updatedAt DESC`)         |
+| POST   | `/articles/generate`                   | 생성 + 초안 저장                                      |
+| GET    | `/articles/:id`                        | 초안 상세 (출처 평가 요약·사진 목록 포함)             |
+| PATCH  | `/articles/:id`                        | `{ title?, contentMarkdown? }` 저장                   |
+| DELETE | `/articles/:id`                        | 삭제                                                  |
+| GET    | `/articles/:id/export?format=markdown` | `text/markdown` 첨부 다운로드 (`Content-Disposition`) |
 
 ```jsonc
 // POST /articles/generate
@@ -254,9 +338,9 @@ Markdown 내 사진 위치는 `![사진](tastylog-photo:<photoId>)` 플레이스
 
 ## 3. PRD 대비 변경 사항
 
-| PRD | 변경 | 사유 |
-|---|---|---|
-| `GET /auth/me`만 존재 | `DELETE /auth/me` 추가 | FR-001 회원 탈퇴 |
-| `/tasting-logs/:id/photos` POST/DELETE | `PATCH .../order`, `GET /photos/:id` 추가 | 비공개 사진 전송, 사진 위치 편집 |
-| `/articles` | `GET /:id/export`에 `format` 쿼리 | HTML 등 추후 확장 여지만 둠(MVP는 markdown만) |
-| `GET /health` 없음 | 추가 | 배포 헬스체크 |
+| PRD                                    | 변경                                      | 사유                                          |
+| -------------------------------------- | ----------------------------------------- | --------------------------------------------- |
+| `GET /auth/me`만 존재                  | `DELETE /auth/me` 추가                    | FR-001 회원 탈퇴                              |
+| `/tasting-logs/:id/photos` POST/DELETE | `PATCH .../order`, `GET /photos/:id` 추가 | 비공개 사진 전송, 사진 위치 편집              |
+| `/articles`                            | `GET /:id/export`에 `format` 쿼리         | HTML 등 추후 확장 여지만 둠(MVP는 markdown만) |
+| `GET /health` 없음                     | 추가                                      | 배포 헬스체크                                 |

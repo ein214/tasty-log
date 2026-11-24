@@ -1,0 +1,35 @@
+# 로컬 개발용 인프라. 로컬에 이미 PostgreSQL(5432/5433)이 있어도 충돌하지 않도록 5434 포트를 사용한다.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: tastylog
+      POSTGRES_PASSWORD: tastylog
+      POSTGRES_DB: tastylog
+    ports:
+      - '5434:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tastylog -d tastylog']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # S3 호환 스토리지 (사진 업로드, Phase 1.11부터 사용)
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ':9001'
+    environment:
+      MINIO_ROOT_USER: tastylog
+      MINIO_ROOT_PASSWORD: tastylog-secret
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    volumes:
+      - minio-data:/data
+
+volumes:
+  postgres-data:
+  minio-data:
