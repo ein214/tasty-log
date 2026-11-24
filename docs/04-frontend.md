@@ -91,8 +91,9 @@ ReviewForm
 ├── ReviewTextarea        글자 수 n/1000
 ├── TastedAtInput         기본 현재 시각(로컬), datetime-local
 ├── CountrySelect         검색 가능한 콤보박스, 최근 사용 국가 상단
-├── OptionalDetails       (접힘) 브랜드 · 구매 장소 · 가격 + CurrencySelect(국가 선택 시 통화 추천)
+├── OptionalDetails       (접힘) 브랜드 · 구매 장소
 ├── AttributeSliders      Detailed 모드: 카테고리 항목별 1~5 세그먼트 버튼
+├── PriceDetails          (접힘, 폼 맨 아래) "가격 (선택)": 정수 금액 + CurrencySelect(국가 선택 시 통화 추천) — D-17
 └── StickySaveBar         화면 하단 고정 저장 버튼 (키보드 위로 올라오도록 visualViewport 대응)
 ```
 
@@ -105,7 +106,7 @@ ReviewForm
 
 ### Screen 04 — Review Detail (`/reviews/:id`)
 
-- `PhotoCarousel` · 제품명/브랜드/카테고리 · `StarRating`(큰 크기) · `AttributeBars` · 메모 · 평가일 · 구매 국가/장소 · 가격
+- `PhotoCarousel` · 제품명/브랜드/카테고리 · `StarRating`(큰 크기) · `AttributeBars` · 메모 · 평가일 · 구매 국가/장소 · 가격(입력한 경우만)
 - `ProductHistory`: 같은 제품의 다른 평가 타임라인(대표 평가 표시)
 - 액션: 수정 · 삭제(`ConfirmDialog`: "삭제하면 되돌릴 수 없어요. 이미 만든 블로그 초안은 바뀌지 않아요.") · "다시 평가하기"(`/reviews/new?productId=`) · "블로그 글에 추가"(선택 바구니에 추가 후 Reviews 선택 모드로)
 

@@ -82,7 +82,7 @@ erDiagram
     text review_text
     char purchase_country_code
     varchar purchase_place
-    numeric price_amount "12,2"
+    integer price_amount "정수, 소수 없음"
     char currency_code "ISO 4217"
     timestamptz tasted_at
     timestamptz created_at
@@ -189,7 +189,7 @@ erDiagram
 | review_text           | `text`, `CHECK (char_length(review_text) <= 1000)`                                            |
 | purchase_country_code | `char(2)`, `CHECK (~ '^[A-Z]{2}$')` — 실제 코드 목록 검증은 애플리케이션                      |
 | purchase_place        | `varchar(100)`                                                                                |
-| price_amount          | `numeric(12,2) CHECK (price_amount >= 0)`                                                     |
+| price_amount          | `integer CHECK (price_amount >= 0)` — 소수 없는 정수 금액 ([D-17](06-decisions.md))           |
 | currency_code         | `char(3)`                                                                                     |
 | (복합)                | `CHECK ((price_amount IS NULL) = (currency_code IS NULL))` — 가격과 통화는 함께 존재          |
 | client_request_id     | `uuid NOT NULL`, `UNIQUE(user_id, client_request_id)` — 중복 저장 방지                        |

@@ -51,7 +51,7 @@
 ### 표기
 
 - 시각: ISO 8601 UTC (`2026-11-24T06:30:00.000Z`)
-- 평점: number (`4.5`), 가격: **string** (`"1280.00"`, 부동소수점 회피)
+- 평점: number (`4.5`), 가격: 정수 number (`1280`, 소수 없음 — [D-17](06-decisions.md))
 - 국가: ISO 3166-1 alpha-2 대문자, 통화: ISO 4217 대문자
 
 ## 2. 엔드포인트
@@ -166,7 +166,7 @@
   "tastedAt": "2026-11-24T06:30:00.000Z",
   "purchaseCountryCode": "JP",
   "purchasePlace": "세븐일레븐 신주쿠점",
-  "priceAmount": "238",
+  "priceAmount": 238,
   "currencyCode": "JPY",
   "attributes": [{ "code": "nuttiness", "value": 5 }], // 생략 = Quick Review
 }
@@ -210,7 +210,7 @@
   "tastedAt": "...",
   "purchaseCountryCode": "JP",
   "purchasePlace": "...",
-  "priceAmount": "238.00",
+  "priceAmount": 238,
   "currencyCode": "JPY",
   "attributes": [
     {
