@@ -1,0 +1,34 @@
+{
+  "name": "tasty-log",
+  "private": true,
+  "packageManager": "npm@10.9.2",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @tasty-log/shared && concurrently -n shared,api,web -c gray,blue,magenta \"npm run dev -w @tasty-log/shared\" \"npm run start:dev -w @tasty-log/api\" \"npm run dev -w @tasty-log/web\"",
+    "build": "npm run build -w @tasty-log/shared && npm run build -w @tasty-log/api && npm run build -w @tasty-log/web",
+    "typecheck": "npm run build -w @tasty-log/shared && npm run typecheck --workspaces",
+    "lint": "npm run lint --workspaces",
+    "test": "npm run build -w @tasty-log/shared && npm run test --workspaces",
+    "test:e2e": "npm run build -w @tasty-log/shared && npm run test:e2e -w @tasty-log/api",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:up": "docker compose up -d postgres minio",
+    "db:migrate": "npm run build -w @tasty-log/shared && npm run build -w @tasty-log/api && npm run migration:run -w @tasty-log/api",
+    "check": "npm run format:check && npm run typecheck && npm run lint && npm run test"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0",
+    "prettier": "^3.4.2",
+    "typescript": "~6.0.2",
+    "vitest": "^5.1.1",
+    "@vitest/coverage-v8": "^5.1.1",
+    "oxlint": "^1.58.0",
+    "oxlint-tsgolint": "^7.0.2001"
+  }
+}

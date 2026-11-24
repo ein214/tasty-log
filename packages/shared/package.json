@@ -1,0 +1,27 @@
+{
+  "name": "@tasty-log/shared",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Tasty Log 프론트엔드·백엔드 공유 계약(스키마, 상수, 순수 도메인 함수)",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "oxlint --type-aware src/",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5"
+  }
+}
