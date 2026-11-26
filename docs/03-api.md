@@ -37,7 +37,7 @@
 | 429  | `RATE_LIMITED`, `GENERATION_QUOTA_EXCEEDED`                   |
 | 502  | `GENERATION_FAILED` (LLM 오류·스키마 불일치)                  |
 
-`message`는 사용자에게 그대로 보여줄 수 있는 한국어 문장이다.
+`message`는 사용자에게 그대로 보여줄 수 있는 한국어 문장이다. 검증 오류(`VALIDATION_FAILED`)의 `details`는 필드별 첫 메시지 하나이며(존재·타입 오류 우선), 중첩 필드는 `product.name`처럼 점으로 잇는다. 정의되지 않은 필드는 `허용되지 않은 항목이에요.`
 
 ### 페이지네이션
 
@@ -149,6 +149,35 @@
 | GET    | `/products/:id`                                      | 제품 + 평가 이력(최신순) + 현재 대표 평가 ID                                                                |
 
 > 평가 작성 시에는 `/tasting-logs` 하나로 제품 find-or-create가 처리되므로, 별도 `POST /products` 호출은 필요 없다.
+
+```jsonc
+// ProductSummary (목록 items, POST 응답 product, 상세 product)
+{
+  "id": "uuid",
+  "name": "메이지 오이시이 우유",
+  "brand": "메이지", // 없으면 null
+  "originCountryCode": "JP", // 없으면 null
+  "category": { "code": "milk", "name": "우유" },
+  "tastingLogCount": 2,
+  "latestTastingLog": { "id": "uuid", "rating": 4.5, "tastedAt": "..." }, // 대표 평가. 없으면 null
+  "createdAt": "...",
+}
+
+// GET /products/:id
+{
+  "product": {/* ProductSummary */},
+  "tastingLogs": [
+    { "id": "uuid", "rating": 4.5, "reviewText": null, "tastedAt": "...", "purchaseCountryCode": "JP", "createdAt": "..." },
+  ],
+  "representativeTastingLogId": "uuid", // tastingLogs[0], 평가가 없으면 null
+}
+```
+
+- 검색: `q`는 제품명과 같은 규칙으로 정규화한 뒤 제품명·브랜드 부분 일치(`%`·`_`는 문자 그대로). 정렬은 제품명 앞부분 일치 → 최근 평가 → 최근 등록. `categoryCode`는 비활성 카테고리도 허용(기존 기록 조회).
+- 등록: 이름·브랜드는 앞뒤 공백 제거, 빈 브랜드는 없음으로 본다. `originCountryCode`는 대문자로 바꿔 ISO 3166-1 목록으로 검증. 비활성 카테고리 → 400 `CATEGORY_INACTIVE`, 없는 카테고리 → 400 `VALIDATION_FAILED`.
+- 같은 정규화 키의 제품이 있으면 `200`과 기존 제품을 돌려주며 기존 표시명·브랜드·원산지는 바꾸지 않는다. 동시 요청도 하나만 만든다(`ON CONFLICT DO NOTHING`).
+- 대표 평가 순서: `tasted_at DESC, created_at DESC, id DESC` (랭킹과 같은 규칙).
+- 다른 사용자 제품·없는 ID·형식이 틀린 ID → 404.
 
 ### 2.6 Tasting Logs — `/tasting-logs`
 

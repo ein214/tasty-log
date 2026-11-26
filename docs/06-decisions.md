@@ -73,7 +73,7 @@
 ### D-05. 제품 동일성
 
 - PRD: "MVP의 제품 데이터는 사용자별 등록 제품으로 관리".
-- 같은 제품 판정 키: `(user_id, category_id, normalized_name, normalized_brand)`. 정규화 = trim → 연속 공백 축약 → NFKC → 소문자.
+- 같은 제품 판정 키: `(user_id, category_id, normalized_name, normalized_brand)`. 정규화 = NFKC → trim → 연속 공백 축약 → 소문자 (NFKC를 먼저 해 전각 공백도 정리, 1.9 구현 시 순서 조정).
 - 재평가 진입점: (1) 상세 화면 "다시 평가하기" (2) 작성 폼 제품명 자동완성에서 기존 제품 선택 (3) 같은 이름을 직접 입력해도 정규화 키가 같으면 같은 제품으로 연결.
 - 한계: "메이지 우유" vs "메이지 오이시이 우유"는 다른 제품. 병합 기능은 향후(공유 카탈로그와 함께) 검토.
 

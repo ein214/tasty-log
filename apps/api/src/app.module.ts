@@ -14,7 +14,9 @@ import { createOriginCheckMiddleware } from './common/http/origin-check.js';
 import { ConfigModule, ENV } from './config/config.module.js';
 import type { Env } from './config/env.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { CategoriesModule } from './modules/categories/categories.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { ProductsModule } from './modules/products/products.module.js';
 
 @Module({
   imports: [
@@ -26,6 +28,8 @@ import { HealthModule } from './modules/health/health.module.js';
       }),
     }),
     AuthModule,
+    CategoriesModule,
+    ProductsModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],

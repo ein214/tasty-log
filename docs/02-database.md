@@ -192,7 +192,7 @@ erDiagram
 ### products
 
 - MVP에서는 **사용자 소유** 제품 (PRD §11). 다른 사용자와 공유하지 않는다.
-- `normalized_name`: 앞뒤 공백 제거 → 연속 공백 1개로 → NFKC 정규화 → 소문자. 표시용 `name`은 트림만 적용한 원문.
+- `normalized_name`: NFKC 정규화 → 앞뒤 공백 제거 → 연속 공백 1개로 → 소문자 (`@tasty-log/shared`의 `normalizeProductText`). NFKC를 먼저 해 전각 공백처럼 정규화 후 생기는 공백까지 정리한다. 표시용 `name`은 트림만 적용한 원문.
 - `normalized_brand`: 브랜드 없으면 `''` (NULL은 유니크 비교에서 서로 다르게 취급되므로 빈 문자열 사용)
 - **유니크**: `(user_id, category_id, normalized_name, normalized_brand)` — 같은 제품의 재평가는 같은 product 행으로 귀결되어 "서로 다른 제품 수" 계산이 정확해진다.
 - 인덱스: `(user_id, category_id)`, 검색용 `pg_trgm` GIN 인덱스 `(normalized_name)`, `(normalized_brand)` — 부분 검색 `ILIKE '%q%'` 대응
