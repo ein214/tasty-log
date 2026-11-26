@@ -5,6 +5,7 @@ import { AppException } from '../../common/errors/app.exception.js';
 import type { ErrorDetail } from '../../common/errors/error-response.js';
 import { type Page, pageOffset } from '../../common/pagination/pagination.js';
 import { representativeOrderSql } from '../../database/sql.js';
+import { PhotosService, toPhotoView } from '../photos/photos.service.js';
 import { ProductsService } from '../products/products.service.js';
 import type {
   CreateTastingLogDto,
@@ -89,6 +90,7 @@ export class TastingLogsService {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly products: ProductsService,
+    private readonly photos: PhotosService,
   ) {}
 
   /**
@@ -285,12 +287,13 @@ export class TastingLogsService {
    * 제품과 초안 본문은 남는다 (docs/02-database.md 삭제 정책).
    */
   async remove(userId: string, id: string): Promise<void> {
-    // TODO(1.11): 삭제 전 사진 storage key 수집 → 커밋 후 스토리지 객체 삭제
     const deleted = await this.dataSource.query<[{ id: string }[], number]>(
       'DELETE FROM tasting_logs WHERE id = $1 AND user_id = $2 RETURNING id',
       [id, userId],
     );
     if (deleted[1] === 0) throw AppException.notFound();
+    // 사진 행은 CASCADE로 지워졌고, 파일은 커밋 뒤 지운다 (실패는 로그만)
+    await this.photos.deleteLogFiles(userId, id);
   }
 
   async get(userId: string, id: string): Promise<TastingLogDetail> {
@@ -567,13 +570,7 @@ export class TastingLogsService {
       });
     }
     for (const photo of photos) {
-      byId.get(photo.tasting_log_id)?.photos.push({
-        id: photo.id,
-        thumbnailUrl: `/api/v1/photos/${photo.id}?size=thumb`,
-        url: `/api/v1/photos/${photo.id}`,
-        width: photo.width,
-        height: photo.height,
-      });
+      byId.get(photo.tasting_log_id)?.photos.push(toPhotoView(photo));
     }
     return ids.flatMap((id) => {
       const detail = byId.get(id);

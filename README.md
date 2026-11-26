@@ -75,18 +75,20 @@ npm run dev
 
 ## 환경 변수
 
-| 앱  | 변수                                                             | 설명                                                                                   |
-| --- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| api | `NODE_ENV`                                                       | `development` · `test` · `production`                                                  |
-| api | `PORT`                                                           | 기본 4000                                                                              |
-| api | `DATABASE_URL`                                                   | PostgreSQL 연결 문자열 (필수)                                                          |
-| api | `DATABASE_SSL`                                                   | 관리형 DB에서 TLS가 필요하면 `true`                                                    |
-| api | `WEB_ORIGIN`                                                     | 웹 주소. 로그인 후 이동·Origin 검증 (기본 `http://localhost:3000`)                     |
-| api | `TRUST_PROXY`                                                    | 신뢰할 프록시 (기본 `loopback`, rate limit의 클라이언트 IP 판단)                       |
-| api | `AUTH_RATE_LIMIT_PER_MINUTE`                                     | 로그인 IP당 분당 한도 (기본 30)                                                        |
-| api | `KAKAO_REST_API_KEY` · `KAKAO_CLIENT_SECRET` · `KAKAO_ADMIN_KEY` | 카카오 로그인·연결 끊기 (운영 필수, 개발에선 비우면 로그인만 비활성)                   |
-| api | `KAKAO_REDIRECT_URI`                                             | Kakao Developers에 등록한 값 (기본 `http://localhost:3000/api/v1/auth/kakao/callback`) |
-| web | `API_ORIGIN`                                                     | `/api/*` 프록시 대상 (기본 `http://localhost:4000`)                                    |
+| 앱  | 변수                                                              | 설명                                                                                   |
+| --- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| api | `NODE_ENV`                                                        | `development` · `test` · `production`                                                  |
+| api | `PORT`                                                            | 기본 4000                                                                              |
+| api | `DATABASE_URL`                                                    | PostgreSQL 연결 문자열 (필수)                                                          |
+| api | `DATABASE_SSL`                                                    | 관리형 DB에서 TLS가 필요하면 `true`                                                    |
+| api | `WEB_ORIGIN`                                                      | 웹 주소. 로그인 후 이동·Origin 검증 (기본 `http://localhost:3000`)                     |
+| api | `TRUST_PROXY`                                                     | 신뢰할 프록시 (기본 `loopback`, rate limit의 클라이언트 IP 판단)                       |
+| api | `AUTH_RATE_LIMIT_PER_MINUTE`                                      | 로그인 IP당 분당 한도 (기본 30)                                                        |
+| api | `KAKAO_REST_API_KEY` · `KAKAO_CLIENT_SECRET` · `KAKAO_ADMIN_KEY`  | 카카오 로그인·연결 끊기 (운영 필수, 개발에선 비우면 로그인만 비활성)                   |
+| api | `KAKAO_REDIRECT_URI`                                              | Kakao Developers에 등록한 값 (기본 `http://localhost:3000/api/v1/auth/kakao/callback`) |
+| api | `STORAGE_DRIVER`                                                  | 사진 저장소 `local`(기본, `.storage/`) · `s3`(운영 필수)                               |
+| api | `S3_BUCKET` · `S3_ENDPOINT` · `S3_REGION` · `S3_FORCE_PATH_STYLE` | S3 호환 저장소 설정 (인증은 `AWS_ACCESS_KEY_ID`·`AWS_SECRET_ACCESS_KEY`)               |
+| web | `API_ORIGIN`                                                      | `/api/*` 프록시 대상 (기본 `http://localhost:4000`)                                    |
 
 API는 기동 시 환경변수를 검증하며, 누락·형식 오류가 있으면 바로 종료합니다.
 
@@ -99,6 +101,10 @@ API는 기동 시 환경변수를 검증하며, 누락·형식 오류가 있으�
 3. 보안 메뉴에서 Client Secret을 만들고 활성화합니다.
 4. 동의항목에서 닉네임을 "선택 동의"로 둡니다 (이메일 등 다른 항목은 받지 않습니다).
 5. REST API 키, Client Secret, Admin 키를 `apps/api/.env`의 `KAKAO_*`에 넣습니다. 키는 커밋하지 않습니다.
+
+## 사진 저장소
+
+개발 기본값은 `apps/api/.storage/` 폴더입니다(git 제외). S3 호환 저장소를 쓰려면 `docker compose up -d minio`로 MinIO를 띄우고 콘솔(http://localhost:9001, `tastylog` / `tastylog-secret`)에서 버킷 `tastylog-photos`를 만든 뒤 `apps/api/.env.example`의 S3 예시를 켜세요. 버킷은 공개하지 않습니다(사진은 API가 소유자 확인 후 전달).
 
 ## 데이터베이스 마이그레이션
 
@@ -122,4 +128,5 @@ Phase 5에서 확정합니다. 현재 기본안은 [docs/06-decisions.md D-13](d
 - [x] Phase 1.8 카카오 로그인 (실제 카카오 연동은 키 설정 후 수동 확인 필요)
 - [x] Phase 1.9 카테고리·제품 API
 - [x] Phase 1.10 평가 CRUD API
-- [ ] Phase 1.11– 이미지 업로드, 최소 UI
+- [x] Phase 1.11 사진 업로드 API (S3 실연동은 미검증)
+- [ ] Phase 1.12 최소 UI

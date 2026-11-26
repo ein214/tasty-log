@@ -24,3 +24,7 @@ export const PRICE_AMOUNT_MAX = 1_000_000_000;
 export const TASTED_AT_FUTURE_TOLERANCE_MS = 10 * 60 * 1000;
 /** 이보다 이른 시각은 입력 오류로 본다 */
 export const TASTED_AT_MIN = '2000-01-01T00:00:00.000Z';
+
+/** 사진 (docs/03-api.md §2.7) */
+export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+export const MAX_PHOTOS_PER_LOG = 5;

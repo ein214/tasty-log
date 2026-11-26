@@ -31,8 +31,8 @@ const DEFAULT_CODES: Partial<
     message: '이미 처리된 요청이에요.',
   },
   [HttpStatus.PAYLOAD_TOO_LARGE]: {
-    code: 'PAYLOAD_TOO_LARGE',
-    message: '요청 크기가 너무 커요.',
+    code: 'FILE_TOO_LARGE',
+    message: '파일이 너무 커요. 사진은 10MB까지 올릴 수 있어요.',
   },
   [HttpStatus.TOO_MANY_REQUESTS]: {
     code: 'RATE_LIMITED',

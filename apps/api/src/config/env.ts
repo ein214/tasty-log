@@ -33,12 +33,39 @@ const envSchema = z
     KAKAO_CLIENT_SECRET: optionalSecret,
     /** 탈퇴 시 카카오 연결 끊기용 (D-04) */
     KAKAO_ADMIN_KEY: optionalSecret,
+    /** 사진 저장소 (D-06). local: 개발용 폴더, s3: S3 호환(AWS·R2·MinIO). 운영은 s3 필수 */
+    STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
+    STORAGE_LOCAL_ROOT: z.string().trim().min(1).default('.storage'),
+    S3_BUCKET: optionalSecret,
+    /** AWS S3면 비우고, R2·MinIO는 엔드포인트 주소 */
+    S3_ENDPOINT: z.url().optional(),
+    S3_REGION: z.string().trim().min(1).default('auto'),
+    /** MinIO는 true */
+    S3_FORCE_PATH_STYLE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
     KAKAO_REDIRECT_URI: z
       .url()
       .default('http://localhost:3000/api/v1/auth/kakao/callback'),
   })
   .superRefine((env, ctx) => {
+    if (env.STORAGE_DRIVER === 's3' && !env.S3_BUCKET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['S3_BUCKET'],
+        message: 'STORAGE_DRIVER=s3이면 필수예요.',
+      });
+    }
     if (env.NODE_ENV !== 'production') return;
+    if (env.STORAGE_DRIVER !== 's3') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STORAGE_DRIVER'],
+        message:
+          '운영 환경에서는 s3여야 해요 (컨테이너 디스크는 배포 때 지워짐).',
+      });
+    }
     for (const key of [
       'KAKAO_REST_API_KEY',
       'KAKAO_CLIENT_SECRET',

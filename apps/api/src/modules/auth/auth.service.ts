@@ -9,6 +9,7 @@ import {
   type KakaoClient,
   type KakaoProfile,
 } from './kakao/kakao.client.js';
+import { PhotosService } from '../photos/photos.service.js';
 import { initialNickname } from './nickname.js';
 import { User } from './user.entity.js';
 
@@ -29,6 +30,7 @@ export class AuthService {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     @Inject(KAKAO_CLIENT) private readonly kakao: KakaoClient,
+    private readonly photos: PhotosService,
   ) {}
 
   /**
@@ -100,10 +102,12 @@ export class AuthService {
       const identity = await manager.findOne(AuthIdentity, {
         where: { userId: session.userId, provider: 'kakao' },
       });
-      // TODO(1.11): 사진 storage key 수집 후 커밋 뒤 스토리지 객체 삭제 (docs/02-database.md §6)
       await manager.delete(User, { id: session.userId });
       return identity?.providerUserId ?? null;
     });
+
+    // 사진 파일은 커밋 뒤 지운다 (실패는 로그만, docs/02-database.md §6)
+    await this.photos.deleteUserFiles(session.userId);
 
     if (!kakaoUserId) return;
     try {
