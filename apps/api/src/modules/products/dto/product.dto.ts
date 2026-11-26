@@ -20,8 +20,8 @@ import {
   UpperCode,
 } from '../../../common/validation/transforms.js';
 
-const CATEGORY_CODE_PATTERN = /^[a-z][a-z_]{0,29}$/;
-const CATEGORY_CODE_MESSAGE = '카테고리 코드 형식이 올바르지 않아요.';
+export const CATEGORY_CODE_PATTERN = /^[a-z][a-z_]{0,29}$/;
+export const CATEGORY_CODE_MESSAGE = '카테고리 코드 형식이 올바르지 않아요.';
 
 export class SearchProductsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ example: 'milk' })
@@ -43,12 +43,8 @@ export class SearchProductsQueryDto extends PaginationQueryDto {
   q?: string;
 }
 
-export class CreateProductDto {
-  @ApiProperty({ example: 'milk' })
-  @IsString({ message: CATEGORY_CODE_MESSAGE })
-  @Matches(CATEGORY_CODE_PATTERN, { message: CATEGORY_CODE_MESSAGE })
-  categoryCode!: string;
-
+/** 제품 식별·표시 필드. 평가 작성의 `product`에서도 같은 규칙을 쓴다 */
+export class ProductFieldsDto {
   @ApiProperty({
     example: '메이지 오이시이 우유',
     maxLength: PRODUCT_NAME_MAX_LENGTH,
@@ -80,4 +76,11 @@ export class CreateProductDto {
   @UpperCode()
   @IsIn(COUNTRY_CODES, { message: '국가 코드가 올바르지 않아요.' })
   originCountryCode?: string;
+}
+
+export class CreateProductDto extends ProductFieldsDto {
+  @ApiProperty({ example: 'milk' })
+  @IsString({ message: CATEGORY_CODE_MESSAGE })
+  @Matches(CATEGORY_CODE_PATTERN, { message: CATEGORY_CODE_MESSAGE })
+  categoryCode!: string;
 }

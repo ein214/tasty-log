@@ -4,7 +4,6 @@ import {
   Get,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Post,
   Query,
   Res,
@@ -12,6 +11,7 @@ import {
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { AppException } from '../../common/errors/app.exception.js';
+import { UuidParam } from '../../common/http/uuid-param.js';
 import type { Page } from '../../common/pagination/pagination.js';
 import { type AuthContext, CurrentAuth } from '../auth/auth.decorators.js';
 import { CreateProductDto, SearchProductsQueryDto } from './dto/product.dto.js';
@@ -20,11 +20,6 @@ import {
   ProductsService,
   type ProductSummary,
 } from './products.service.js';
-
-/** 형식이 틀린 ID도 "없음"으로 응답해 존재 여부를 드러내지 않는다 */
-export const UuidParam = new ParseUUIDPipe({
-  exceptionFactory: () => AppException.notFound(),
-});
 
 @ApiTags('products')
 @ApiCookieAuth()

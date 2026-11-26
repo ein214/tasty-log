@@ -287,6 +287,17 @@
 
 **DELETE** `204`. 응답 바디 없음. 레벨·랭킹은 다음 조회 시 재계산된다.
 
+**구현 세부 (1.10)**
+
+- 목록은 1.10에서 `categoryCode`·`productId`·페이지네이션과 기본 정렬(최신순 = 대표 평가 순서 `tasted_at DESC, created_at DESC, id DESC`)만 지원한다. 국가·평점·검색 필터와 정렬 옵션은 Phase 2.1. 목록 `items`는 `TastingLogDetail`이다.
+- `feedback`은 Phase 3.5에서 판정을 연결하기 전까지 `{ "events": [], "primary": null, "level": null }`이다.
+- 제품 지정: `product`(새 제품 또는 정규화 키로 기존 제품 찾기, `categoryCode` 필수)와 `productId`(재평가) 중 하나. 둘 다·둘 다 없음 → 400. 다른 사용자의 `productId` → 404. `productId`와 다른 `categoryCode` → 400.
+- `tastedAt`: 생략하면 서버 현재 시각. 시간대(`Z` 또는 `+09:00`)가 있어야 하고, 2000-01-01 이후, 현재 시각 + 10분 이내 ([D-22](06-decisions.md)).
+- 선택 문자열(`reviewText`, `purchasePlace`)은 앞뒤 공백 제거, 비면 `null`. 국가·통화 코드는 대문자로 바꿔 검증(통화는 ICU의 ISO 4217 목록).
+- 세부 평가 오류는 400 `INVALID_ATTRIBUTE`, `details.field`는 `attributes.{index}.code|value`. 정수가 아닌 값은 형식 오류라 `VALIDATION_FAILED`.
+- PATCH: 생략 = 변경 없음, `null`·빈 문자열 = 지우기(`rating`·`tastedAt`·제품은 지울 수 없음). 가격·통화 규칙은 기존 값과 합친 결과로 검사한다. 카테고리가 다른 제품으로 바꿀 때 기존 세부 평가가 있으면 `attributes`를 함께 보내야 한다(`INVALID_ATTRIBUTE`). `clientRequestId`는 바꿀 수 없다.
+- 작성·수정은 한 트랜잭션이다. 검증에 실패하면 새 제품도 남지 않는다. 같은 `clientRequestId` 동시 요청은 하나만 저장되고 나머지는 200.
+
 ### 2.7 Photos
 
 | Method | Path                                | 설명                                                              |

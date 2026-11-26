@@ -121,4 +121,5 @@ Phase 5에서 확정합니다. 현재 기본안은 [docs/06-decisions.md D-13](d
 - [x] Phase 1.7 스키마 마이그레이션
 - [x] Phase 1.8 카카오 로그인 (실제 카카오 연동은 키 설정 후 수동 확인 필요)
 - [x] Phase 1.9 카테고리·제품 API
-- [ ] Phase 1.10– 평가 CRUD, 이미지 업로드, 최소 UI
+- [x] Phase 1.10 평가 CRUD API
+- [ ] Phase 1.11– 이미지 업로드, 최소 UI
