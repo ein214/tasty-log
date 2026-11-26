@@ -3,3 +3,4 @@ dist
 .next
 coverage
 docs/00-prd-v1.0.md
+.claude/skills
