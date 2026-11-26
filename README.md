@@ -75,15 +75,30 @@ npm run dev
 
 ## 환경 변수
 
-| 앱  | 변수           | 설명                                                |
-| --- | -------------- | --------------------------------------------------- |
-| api | `NODE_ENV`     | `development` · `test` · `production`               |
-| api | `PORT`         | 기본 4000                                           |
-| api | `DATABASE_URL` | PostgreSQL 연결 문자열 (필수)                       |
-| api | `DATABASE_SSL` | 관리형 DB에서 TLS가 필요하면 `true`                 |
-| web | `API_ORIGIN`   | `/api/*` 프록시 대상 (기본 `http://localhost:4000`) |
+| 앱  | 변수                                                             | 설명                                                                                   |
+| --- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| api | `NODE_ENV`                                                       | `development` · `test` · `production`                                                  |
+| api | `PORT`                                                           | 기본 4000                                                                              |
+| api | `DATABASE_URL`                                                   | PostgreSQL 연결 문자열 (필수)                                                          |
+| api | `DATABASE_SSL`                                                   | 관리형 DB에서 TLS가 필요하면 `true`                                                    |
+| api | `WEB_ORIGIN`                                                     | 웹 주소. 로그인 후 이동·Origin 검증 (기본 `http://localhost:3000`)                     |
+| api | `TRUST_PROXY`                                                    | 신뢰할 프록시 (기본 `loopback`, rate limit의 클라이언트 IP 판단)                       |
+| api | `AUTH_RATE_LIMIT_PER_MINUTE`                                     | 로그인 IP당 분당 한도 (기본 30)                                                        |
+| api | `KAKAO_REST_API_KEY` · `KAKAO_CLIENT_SECRET` · `KAKAO_ADMIN_KEY` | 카카오 로그인·연결 끊기 (운영 필수, 개발에선 비우면 로그인만 비활성)                   |
+| api | `KAKAO_REDIRECT_URI`                                             | Kakao Developers에 등록한 값 (기본 `http://localhost:3000/api/v1/auth/kakao/callback`) |
+| web | `API_ORIGIN`                                                     | `/api/*` 프록시 대상 (기본 `http://localhost:4000`)                                    |
 
 API는 기동 시 환경변수를 검증하며, 누락·형식 오류가 있으면 바로 종료합니다.
+
+## 카카오 로그인 설정
+
+로그인은 카카오 전용입니다 ([D-03](docs/06-decisions.md)). 키가 없어도 앱은 뜨지만 로그인 버튼을 누르면 "사용할 수 없어요" 안내가 나옵니다. 통합 테스트는 가짜 카카오 클라이언트를 쓰므로 키가 필요 없습니다.
+
+1. [Kakao Developers](https://developers.kakao.com)에서 애플리케이션을 만들고 카카오 로그인을 켭니다.
+2. Redirect URI에 `http://localhost:3000/api/v1/auth/kakao/callback`을 등록합니다.
+3. 보안 메뉴에서 Client Secret을 만들고 활성화합니다.
+4. 동의항목에서 닉네임을 "선택 동의"로 둡니다 (이메일 등 다른 항목은 받지 않습니다).
+5. REST API 키, Client Secret, Admin 키를 `apps/api/.env`의 `KAKAO_*`에 넣습니다. 키는 커밋하지 않습니다.
 
 ## 데이터베이스 마이그레이션
 
@@ -103,4 +118,6 @@ Phase 5에서 확정합니다. 현재 기본안은 [docs/06-decisions.md D-13](d
 
 - [x] 설계 문서
 - [x] Phase 1.1–1.6 프로젝트 초기화 및 기본 환경
-- [ ] Phase 1.7– 스키마, 인증, 평가 CRUD, 이미지 업로드
+- [x] Phase 1.7 스키마 마이그레이션
+- [x] Phase 1.8 카카오 로그인 (실제 카카오 연동은 키 설정 후 수동 확인 필요)
+- [ ] Phase 1.9– 카테고리·제품, 평가 CRUD, 이미지 업로드, 최소 UI

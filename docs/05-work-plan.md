@@ -5,7 +5,7 @@
 
 ## Phase 1 — Foundation
 
-> 진행: 1.1–1.7 완료 (2026-11-24). 검증 결과는 아래 "Phase 1 초기화 결과" 참고.
+> 진행: 1.1–1.8 완료 (1.1–1.7: 2026-11-24, 1.8: 2026-11-26). 검증 결과는 아래 "Phase 1 초기화 결과"·"1.8 인증 결과" 참고.
 
 **완료 기준**: 사용자가 로그인 후 제품을 평가하고 다시 조회할 수 있다.
 
@@ -137,3 +137,17 @@
 | 인프라    | `docker-compose.yml` (PostgreSQL 17 :5434, MinIO :9000), GitHub Actions CI                                                                                                                            |
 | 검증      | `npm run check`(포맷·타입·린트·단위 테스트) 통과, API e2e 2건 통과(로컬 PostgreSQL 17), `npm run build` 통과, 웹→API 프록시 헬스체크 응답 확인, 375px 화면 육안 확인                                  |
 | 미검증    | Docker Compose 기동(이 머신의 Docker 데몬 미실행), GitHub Actions 실제 실행(원격 저장소 없음)                                                                                                         |
+
+## 1.8 인증 결과 (2026-11-26)
+
+| 항목        | 결과                                                                                                                                                                                                                    |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API         | `GET /auth/kakao`, `GET /auth/kakao/callback`, `POST /auth/logout`, `GET /auth/me`, `DELETE /auth/me`. 전역 `SessionGuard` + `@Public()`, 상태 변경 요청 Origin 검증, `@nestjs/throttler` rate limit                    |
+| 카카오      | `KakaoClient` 인터페이스 + `HttpKakaoClient`(fetch, 5초 타임아웃, 응답 Zod 검증). 통합 테스트는 `FakeKakaoClient`                                                                                                       |
+| 웹          | `/login` — 카카오 버튼(일반 링크), 오류 안내(`kakao_failed`·`kakao_unavailable`), `next` 전달                                                                                                                           |
+| 단위        | 쿠키 파싱, next 경로 검증(shared), 세션 토큰, OAuth state, 닉네임, Origin 검증, 카카오 HTTP 요청 형식, 환경변수                                                                                                         |
+| 통합        | 25건: 가입·재로그인(세션 교체)·다중 기기, 외부 next 차단, state 불일치·쿠키 없음·재사용·취소·토큰 실패 거부, 만료·위조 401, 슬라이딩 연장, 로그아웃, 타 출처 403, 탈퇴(재인증 필요·연결 끊기 실패 허용), 키 미설정, 429 |
+| 테스트 검증 | state 검사·재인증 검사를 일부러 끈 상태에서 통합 테스트 4건이 실패하는 것을 확인 후 원복                                                                                                                                |
+| 수동        | 375px `/login` 화면, 웹 프록시 경유 리다이렉트·403·401 확인                                                                                                                                                             |
+| 미검증      | 실제 카카오 로그인·연결 끊기 (Kakao Developers 앱·키 미설정). 키 설정 후 수동 확인 필요                                                                                                                                 |
+| 남은 일     | 탈퇴 시 사진 스토리지 객체 삭제는 1.11에서 연결 (`AuthService.deleteAccount`의 TODO). `(app)` 경로 보호 `proxy.ts`는 1.12                                                                                               |

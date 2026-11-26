@@ -13,7 +13,7 @@ describe('App (e2e)', () => {
       imports: [AppModule],
     }).compile();
     app = moduleRef.createNestApplication();
-    configureApp(app, { swagger: false });
+    configureApp(app, { swagger: false, trustProxy: 'loopback' });
     await app.init();
   });
 

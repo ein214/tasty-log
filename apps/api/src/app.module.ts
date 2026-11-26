@@ -1,4 +1,5 @@
 import {
+  Inject,
   type MiddlewareConsumer,
   Module,
   type NestModule,
@@ -9,24 +10,36 @@ import { HttpExceptionFilter } from './common/errors/http-exception.filter.js';
 import { requestIdMiddleware } from './common/logging/request-id.js';
 import { requestLoggerMiddleware } from './common/logging/request-logger.js';
 import { createDataSourceOptions } from './database/data-source.js';
+import { createOriginCheckMiddleware } from './common/http/origin-check.js';
+import { ConfigModule, ENV } from './config/config.module.js';
+import type { Env } from './config/env.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 
 @Module({
   imports: [
+    ConfigModule,
     TypeOrmModule.forRootAsync({
       useFactory: () => ({
         ...createDataSourceOptions(),
         autoLoadEntities: false,
       }),
     }),
+    AuthModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],
 })
 export class AppModule implements NestModule {
+  constructor(@Inject(ENV) private readonly env: Env) {}
+
   configure(consumer: MiddlewareConsumer): void {
     consumer
-      .apply(requestIdMiddleware, requestLoggerMiddleware)
+      .apply(
+        requestIdMiddleware,
+        requestLoggerMiddleware,
+        createOriginCheckMiddleware(this.env.WEB_ORIGIN),
+      )
       .forRoutes('*path');
   }
 }

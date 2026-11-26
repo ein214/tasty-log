@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "tasty-log",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["-u", "PORT", "npm", "run", "dev"],
+      "port": 3000
+    }
+  ]
+}

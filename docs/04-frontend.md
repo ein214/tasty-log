@@ -9,7 +9,7 @@ apps/web/src/app/
 ├── layout.tsx                   # html lang="ko", 폰트, Providers(QueryClient, Toaster)
 ├── manifest.ts                  # PWA manifest
 ├── (auth)/
-│   └── login/page.tsx           # "카카오로 시작하기" 버튼 하나 (가입·로그인 통합)
+│   └── login/page.tsx           # "카카오로 시작하기" 버튼 하나 (가입·로그인 통합), ?error= 안내, ?next= 전달
 └── (app)/
     ├── layout.tsx               # AppShell: 모바일 하단 탭 / 데스크톱 사이드 내비
     ├── page.tsx                 # Screen 01 Home            → /

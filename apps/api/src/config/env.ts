@@ -1,18 +1,58 @@
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
 
-const envSchema = z.object({
-  NODE_ENV: z
-    .enum(['development', 'test', 'production'])
-    .default('development'),
-  PORT: z.coerce.number().int().positive().default(4000),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  /** 운영 환경에서 TLS 연결을 요구하는 관리형 PostgreSQL 대응 */
-  DATABASE_SSL: z
-    .enum(['true', 'false'])
-    .default('false')
-    .transform((value) => value === 'true'),
-});
+const optionalSecret = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value ? value : undefined));
+
+const envSchema = z
+  .object({
+    NODE_ENV: z
+      .enum(['development', 'test', 'production'])
+      .default('development'),
+    PORT: z.coerce.number().int().positive().default(4000),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    /** 운영 환경에서 TLS 연결을 요구하는 관리형 PostgreSQL 대응 */
+    DATABASE_SSL: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+    /** 웹 앱 origin. 로그인 후 리다이렉트 대상이자 상태 변경 요청의 허용 Origin (R-14) */
+    WEB_ORIGIN: z.url().default('http://localhost:3000'),
+    /**
+     * Express trust proxy 설정. rate limit이 프록시 IP가 아닌 실제 클라이언트 IP를 보도록 한다.
+     * 기본값은 같은 머신의 Next.js 프록시(loopback)만 신뢰한다.
+     */
+    TRUST_PROXY: z.string().trim().min(1).default('loopback'),
+    /** 로그인 시작·콜백 IP당 분당 허용 횟수 (docs/03-api.md §2.2) */
+    AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(30),
+    /** 카카오 로그인 (D-03). 개발·테스트에서는 비워둘 수 있다. */
+    KAKAO_REST_API_KEY: optionalSecret,
+    KAKAO_CLIENT_SECRET: optionalSecret,
+    /** 탈퇴 시 카카오 연결 끊기용 (D-04) */
+    KAKAO_ADMIN_KEY: optionalSecret,
+    KAKAO_REDIRECT_URI: z
+      .url()
+      .default('http://localhost:3000/api/v1/auth/kakao/callback'),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') return;
+    for (const key of [
+      'KAKAO_REST_API_KEY',
+      'KAKAO_CLIENT_SECRET',
+      'KAKAO_ADMIN_KEY',
+    ] as const) {
+      if (!env[key]) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: '운영 환경에서는 필수예요.',
+        });
+      }
+    }
+  });
 
 export type Env = z.infer<typeof envSchema>;
 

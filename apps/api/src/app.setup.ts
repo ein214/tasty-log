@@ -6,9 +6,15 @@ export const API_PREFIX = 'api/v1';
 /** main.ts와 e2e 테스트가 동일한 전역 설정을 쓰도록 분리한다. */
 export function configureApp(
   app: INestApplication,
-  options: { swagger: boolean },
+  options: { swagger: boolean; trustProxy: string },
 ): void {
   app.setGlobalPrefix(API_PREFIX);
+  // rate limit이 실제 클라이언트 IP를 보도록 (TRUST_PROXY, 기본 loopback = 로컬 Next.js 프록시)
+  (
+    app.getHttpAdapter().getInstance() as {
+      set(key: string, value: unknown): void;
+    }
+  ).set('trust proxy', parseTrustProxy(options.trustProxy));
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -28,4 +34,12 @@ export function configureApp(
       SwaggerModule.createDocument(app, config),
     );
   }
+}
+
+/** 'true'/'false'/숫자(홉 수)/그 외(서브넷·이름 목록)를 Express 설정값으로 바꾼다 */
+export function parseTrustProxy(value: string): boolean | number | string {
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  if (/^\d+$/.test(value)) return Number(value);
+  return value;
 }

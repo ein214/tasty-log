@@ -25,6 +25,7 @@
 | D-18 | 이름 충돌(칭호·업적)     | PRD 그대로 유지                                    | 확정           |
 | D-19 | 스캐폴딩 기본 텔레메트리 | `@nestjs/observe` 제거                             | 확정           |
 | D-20 | API 검증 방식            | class-validator DTO (PRD 그대로)                   | 확정           |
+| D-21 | 로그인 rate limit 저장소 | `@nestjs/throttler` 메모리 저장, IP 기준           | 확정           |
 
 ---
 
@@ -163,3 +164,10 @@
 - NestJS 12는 Zod 스키마를 직접 쓰는 `StandardSchemaValidationPipe`를 지원해 프론트와 스키마를 공유할 수도 있다.
 - PRD 기술 스택(class-validator)과 Swagger 문서 생성 호환을 우선해 class-validator DTO를 사용한다. 숫자 범위·길이 상수는 `@tasty-log/shared`에서 가져와 규칙이 갈라지지 않게 한다.
 - 프론트·백 검증 중복이 유지보수 부담이 되면 Zod 공유로 전환을 검토한다.
+
+### D-21. 로그인 rate limit — 메모리 저장 (확정, 2026-11-26)
+
+- `/auth/kakao`, `/auth/kakao/callback`에만 `@nestjs/throttler`를 적용한다. IP당 분당 `AUTH_RATE_LIMIT_PER_MINUTE`(기본 30).
+- 저장소는 프로세스 메모리다. MVP는 API 인스턴스 1개라 충분하고, Redis 같은 인프라를 늘리지 않는다. 인스턴스가 늘면 공유 저장소로 바꾼다(Phase 5 배포 결정 [D-13]과 함께).
+- 웹이 `/api/*`를 프록시하므로 API가 보는 IP는 Next.js 서버다. `TRUST_PROXY`(기본 `loopback`)로 신뢰할 프록시를 지정해 `X-Forwarded-For`의 실제 클라이언트 IP를 쓴다. 배포 구성에 맞춰 값을 정해야 한다(잘못 열면 IP 위조로 제한 우회).
+- 비밀번호가 없어 무차별 대입 대상은 없다. 목적은 카카오 API 호출·세션 생성 남용 방지다.

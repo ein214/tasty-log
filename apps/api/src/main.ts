@@ -7,7 +7,10 @@ import { loadEnv } from './config/env.js';
 async function bootstrap(): Promise<void> {
   const env = loadEnv();
   const app = await NestFactory.create(AppModule);
-  configureApp(app, { swagger: env.NODE_ENV !== 'production' });
+  configureApp(app, {
+    swagger: env.NODE_ENV !== 'production',
+    trustProxy: env.TRUST_PROXY,
+  });
   app.enableShutdownHooks();
   await app.listen(env.PORT);
 }

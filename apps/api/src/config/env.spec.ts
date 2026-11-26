@@ -9,7 +9,40 @@ describe('loadEnv', () => {
       PORT: 4000,
       DATABASE_URL: 'postgres://u:p@localhost:5432/db',
       DATABASE_SSL: false,
+      WEB_ORIGIN: 'http://localhost:3000',
+      TRUST_PROXY: 'loopback',
+      AUTH_RATE_LIMIT_PER_MINUTE: 30,
+      KAKAO_REST_API_KEY: undefined,
+      KAKAO_CLIENT_SECRET: undefined,
+      KAKAO_ADMIN_KEY: undefined,
+      KAKAO_REDIRECT_URI: 'http://localhost:3000/api/v1/auth/kakao/callback',
     });
+  });
+
+  it('운영 환경에서는 카카오 키가 모두 필요하다', () => {
+    const base = {
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgres://u:p@localhost:5432/db',
+    };
+    expect(() => loadEnv({ ...base, KAKAO_REST_API_KEY: 'rest' })).toThrow(
+      /KAKAO_CLIENT_SECRET[\s\S]*KAKAO_ADMIN_KEY/,
+    );
+    expect(
+      loadEnv({
+        ...base,
+        KAKAO_REST_API_KEY: 'rest',
+        KAKAO_CLIENT_SECRET: 'secret',
+        KAKAO_ADMIN_KEY: 'admin',
+      }).KAKAO_ADMIN_KEY,
+    ).toBe('admin');
+  });
+
+  it('빈 문자열 키는 미설정으로 취급한다', () => {
+    const env = loadEnv({
+      DATABASE_URL: 'postgres://u:p@localhost:5432/db',
+      KAKAO_REST_API_KEY: '  ',
+    });
+    expect(env.KAKAO_REST_API_KEY).toBeUndefined();
   });
 
   it('DATABASE_URL이 없으면 실패한다', () => {

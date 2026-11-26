@@ -74,25 +74,34 @@
 | DELETE | `/auth/me`             | ✓    | 회원 탈퇴 (최근 10분 내 카카오 재로그인 필요)           |
 
 ```jsonc
-// GET /auth/kakao?next=/reviews/new
-// → Set-Cookie: tl_oauth_state=<랜덤>; HttpOnly; Max-Age=600
-// → 302 https://kauth.kakao.com/oauth/authorize?client_id=...&redirect_uri=...&response_type=code&state=...
+// GET /auth/kakao?next=/reviews/new[&reauth=true]
+// → Set-Cookie: tl_oauth_state=<state>.<base64url(next)>; HttpOnly; SameSite=Lax; Path=/api/v1/auth/kakao; Max-Age=600
+// → 302 https://kauth.kakao.com/oauth/authorize?client_id=...&redirect_uri=...&response_type=code&state=...[&prompt=login]
+// 카카오 키 미설정 → 302 {WEB_ORIGIN}/login?error=kakao_unavailable[&next=...]
 
 // GET /auth/kakao/callback?code=...&state=...
-// 성공 → Set-Cookie: tl_session=... → 302 {next 또는 /}
-// 실패(state 불일치, 사용자 취소, 카카오 오류) → 302 /login?error=kakao_failed
+// 성공 → Set-Cookie: tl_session=...; HttpOnly; SameSite=Lax; Path=/; Max-Age=30일 → 302 {WEB_ORIGIN}{next 또는 /}
+// 실패(state 불일치·쿠키 없음·재사용, 사용자 취소, 카카오 오류) → 302 {WEB_ORIGIN}/login?error=kakao_failed[&next=...]
+// state 쿠키는 성공·실패와 무관하게 콜백에서 지운다(1회용)
 
 // GET /auth/me → 200
 { "user": { "id": "uuid", "nickname": "우유평론가", "createdAt": "..." } }
 
+// POST /auth/logout → 204, 세션 행 삭제, 쿠키 삭제
+
 // DELETE /auth/me
-// 최근 재인증 없음 → 401 REAUTH_REQUIRED (클라이언트는 /auth/kakao?next=/my/settings/delete 로 보냄)
-// 성공 → 204, 쿠키 삭제, 카카오 연결 끊기
+// 최근 10분 내 카카오 로그인 없음 → 401 REAUTH_REQUIRED
+//   (클라이언트는 /auth/kakao?reauth=true&next=/my/settings 로 보냄. prompt=login으로 카카오 재로그인 강제)
+// 성공 → 204, 쿠키 삭제, 카카오 연결 끊기(실패해도 탈퇴는 완료, 로그만 남김)
 ```
 
-- `next`는 `/`로 시작하고 `//`로 시작하지 않는 앱 내부 경로만 허용한다(오픈 리다이렉트 방지). 그 외는 `/`.
+- `next`는 `/`로 시작하고 `//`로 시작하지 않으며 백슬래시·제어문자가 없는 앱 내부 경로만 허용한다(오픈 리다이렉트 방지). 그 외는 `/`. 규칙은 `@tasty-log/shared`의 `sanitizeNextPath`로 웹과 공유한다.
+- 로그인 시 기존 세션 쿠키가 있으면 그 세션을 폐기하고 새로 발급한다(세션 고정 방지).
+- 첫 로그인은 가입을 겸한다. 닉네임은 카카오 닉네임(최대 30자), 동의하지 않았으면 `미식가`.
 - 카카오 액세스 토큰은 저장하지 않는다.
-- IP 기준 rate limit (예: `/auth/kakao*` 30회/분).
+- IP 기준 rate limit: `/auth/kakao`, `/auth/kakao/callback` 각각 분당 `AUTH_RATE_LIMIT_PER_MINUTE`(기본 30)회. 초과 시 429 `RATE_LIMITED` ([D-21](06-decisions.md)).
+- 인증: 전역 `SessionGuard`가 기본으로 모든 엔드포인트에 세션을 요구한다. 로그인 없이 쓰는 곳(`/health`, `/auth/kakao*`)만 `@Public()`.
+- CSRF: 세션 쿠키 SameSite=Lax + 상태 변경 요청(POST·PATCH·PUT·DELETE)의 `Origin`이 `WEB_ORIGIN`과 다르면 403 `FORBIDDEN_ORIGIN` (R-14).
 
 ### 2.3 Profile — `/profile`
 
