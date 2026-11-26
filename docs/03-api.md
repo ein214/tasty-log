@@ -99,7 +99,7 @@
 - 로그인 시 기존 세션 쿠키가 있으면 그 세션을 폐기하고 새로 발급한다(세션 고정 방지).
 - 첫 로그인은 가입을 겸한다. 닉네임은 카카오 닉네임(최대 30자), 동의하지 않았으면 `미식가`.
 - 카카오 액세스 토큰은 저장하지 않는다.
-- IP 기준 rate limit: `/auth/kakao`, `/auth/kakao/callback` 각각 분당 `AUTH_RATE_LIMIT_PER_MINUTE`(기본 30)회. 초과 시 429 `RATE_LIMITED` ([D-21](06-decisions.md)).
+- IP 기준 rate limit: `/auth/kakao`, `/auth/kakao/callback` 각각 분당 `RATE_LIMIT_PER_MINUTE`(기본 30)회. 초과 시 429 `RATE_LIMITED` ([D-21](06-decisions.md)).
 - 인증: 전역 `SessionGuard`가 기본으로 모든 엔드포인트에 세션을 요구한다. 로그인 없이 쓰는 곳(`/health`, `/auth/kakao*`)만 `@Public()`.
 - CSRF: 세션 쿠키 SameSite=Lax + 상태 변경 요청(POST·PATCH·PUT·DELETE)의 `Origin`이 `WEB_ORIGIN`과 다르면 403 `FORBIDDEN_ORIGIN` (R-14).
 
@@ -321,7 +321,8 @@
 // PATCH .../photos/order → { "items": [Photo, ...] } (새 순서)
 ```
 
-- 업로드: multipart 필드 이름 `file`. 없으면 400 `VALIDATION_FAILED`(`file`), 10MB 초과 413 `FILE_TOO_LARGE`, 디코딩할 수 없거나 JPEG/PNG/WebP가 아니면 415 `UNSUPPORTED_MEDIA_TYPE`(확장자·Content-Type은 보지 않음), 6장째 422 `PHOTO_LIMIT_EXCEEDED`(동시 업로드도 평가 행 잠금으로 한도 유지). 다른 사용자의 평가 → 404.
+- 평가 작성(`POST /tasting-logs`)과 사진 업로드는 로그인과 같은 IP당 분당 한도(`RATE_LIMIT_PER_MINUTE`, 기본 30)를 각각 적용한다. 초과 시 429 `RATE_LIMITED`.
+- 업로드: multipart 필드 이름 `file`(다른 필드는 받지 않음). 없으면 400 `VALIDATION_FAILED`(`file`), 10MB 초과 413 `FILE_TOO_LARGE`, 디코딩할 수 없거나 JPEG/PNG/WebP가 아니면 415 `UNSUPPORTED_MEDIA_TYPE`(확장자·Content-Type은 보지 않음), 6장째 422 `PHOTO_LIMIT_EXCEEDED`(동시 업로드도 평가 행 잠금으로 한도 유지). 다른 사용자의 평가 → 404.
 - 원본은 저장하지 않는다. 회전 보정 후 메타데이터(EXIF·GPS)를 버린 WebP만 저장하고, `width`·`height`는 본 이미지 크기다. 압축 폭탄 방지로 4천만 픽셀 넘는 입력은 415.
 - 순서 변경은 그 평가의 사진 전체를 한 번씩 보내야 한다(빠짐·중복·다른 ID → 400).
 - 조회 응답: `Content-Type: image/webp`, `Cache-Control: private, max-age=86400`, `X-Content-Type-Options: nosniff`, ETag·Range 지원. 다른 사용자의 사진·파일 유실 → 404.

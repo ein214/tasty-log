@@ -11,7 +11,7 @@ describe('loadEnv', () => {
       DATABASE_SSL: false,
       WEB_ORIGIN: 'http://localhost:3000',
       TRUST_PROXY: 'loopback',
-      AUTH_RATE_LIMIT_PER_MINUTE: 30,
+      RATE_LIMIT_PER_MINUTE: 30,
       STORAGE_DRIVER: 'local',
       STORAGE_LOCAL_ROOT: '.storage',
       S3_BUCKET: undefined,

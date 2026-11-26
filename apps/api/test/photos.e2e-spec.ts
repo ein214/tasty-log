@@ -315,3 +315,45 @@ describe('Photos (e2e)', () => {
     });
   });
 });
+
+describe('Photos 업로드 제한 (e2e)', () => {
+  it('평가 작성·사진 업로드는 IP당 분당 한도를 넘으면 429', async () => {
+    const db = await createTestDataSource();
+    const { app } = await createTestApp({ env: { RATE_LIMIT_PER_MINUTE: 2 } });
+    try {
+      await resetUserData(db);
+      const me = await createUserWithSession(db);
+      const post = () =>
+        request(app.getHttpServer())
+          .post('/api/v1/tasting-logs')
+          .set('Cookie', me.cookie)
+          .set('Origin', TEST_WEB_ORIGIN)
+          .send({
+            clientRequestId: randomUUID(),
+            categoryCode: 'milk',
+            product: { name: '제한 우유' },
+            rating: 3,
+          });
+      const logId = (
+        (await post().expect(201)).body as { tastingLog: { id: string } }
+      ).tastingLog.id;
+      await post().expect(201);
+      const limited = await post().expect(429);
+      expect(limited.body.error.code).toBe('RATE_LIMITED');
+
+      const small = await jpeg(100, 100);
+      const upload = () =>
+        request(app.getHttpServer())
+          .post(`/api/v1/tasting-logs/${logId}/photos`)
+          .set('Cookie', me.cookie)
+          .set('Origin', TEST_WEB_ORIGIN)
+          .attach('file', small, 'p.jpg');
+      await upload().expect(201);
+      await upload().expect(201);
+      await upload().expect(429);
+    } finally {
+      await app.close();
+      await db.destroy();
+    }
+  });
+});

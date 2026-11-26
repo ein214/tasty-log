@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { StorageModule } from '@nestjs/storage';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { HttpExceptionFilter } from './common/errors/http-exception.filter.js';
 import { requestIdMiddleware } from './common/logging/request-id.js';
@@ -29,6 +30,13 @@ import { TastingLogsModule } from './modules/tasting-logs/tasting-logs.module.js
       useFactory: () => ({
         ...createDataSourceOptions(),
         autoLoadEntities: false,
+      }),
+    }),
+    // 남용 방지 rate limit. 로그인·평가 작성·사진 업로드에만 @UseGuards(ThrottlerGuard)로 적용 (IP 기준, 메모리 저장: D-21)
+    ThrottlerModule.forRootAsync({
+      inject: [ENV],
+      useFactory: (env: Env) => ({
+        throttlers: [{ ttl: 60_000, limit: env.RATE_LIMIT_PER_MINUTE }],
       }),
     }),
     StorageModule.forRootAsync({

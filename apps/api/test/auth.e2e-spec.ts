@@ -392,7 +392,7 @@ describe('Auth 설정·제한 (e2e)', () => {
 
   it('로그인 시작은 IP당 분당 한도를 넘으면 429', async () => {
     const { app } = await createTestApp({
-      env: { AUTH_RATE_LIMIT_PER_MINUTE: 3 },
+      env: { RATE_LIMIT_PER_MINUTE: 3 },
     });
     try {
       for (let i = 0; i < 3; i += 1) {

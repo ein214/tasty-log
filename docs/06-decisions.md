@@ -171,7 +171,7 @@
 
 ### D-21. 로그인 rate limit — 메모리 저장 (확정, 2026-11-26)
 
-- `/auth/kakao`, `/auth/kakao/callback`에만 `@nestjs/throttler`를 적용한다. IP당 분당 `AUTH_RATE_LIMIT_PER_MINUTE`(기본 30).
+- `/auth/kakao`, `/auth/kakao/callback`에만 `@nestjs/throttler`를 적용한다. IP당 분당 `RATE_LIMIT_PER_MINUTE`(기본 30).
 - 저장소는 프로세스 메모리다. MVP는 API 인스턴스 1개라 충분하고, Redis 같은 인프라를 늘리지 않는다. 인스턴스가 늘면 공유 저장소로 바꾼다(Phase 5 배포 결정 [D-13]과 함께).
 - 웹이 `/api/*`를 프록시하므로 API가 보는 IP는 Next.js 서버다. `TRUST_PROXY`(기본 `loopback`)로 신뢰할 프록시를 지정해 `X-Forwarded-For`의 실제 클라이언트 IP를 쓴다. 배포 구성에 맞춰 값을 정해야 한다(잘못 열면 IP 위조로 제한 우회).
 - 비밀번호가 없어 무차별 대입 대상은 없다. 목적은 카카오 API 호출·세션 생성 남용 방지다.

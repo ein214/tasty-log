@@ -26,8 +26,8 @@ const envSchema = z
      * 기본값은 같은 머신의 Next.js 프록시(loopback)만 신뢰한다.
      */
     TRUST_PROXY: z.string().trim().min(1).default('loopback'),
-    /** 로그인 시작·콜백 IP당 분당 허용 횟수 (docs/03-api.md §2.2) */
-    AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(30),
+    /** IP당 분당 허용 횟수: 로그인 시작·콜백, 평가 작성, 사진 업로드 각각 (docs/03-api.md) */
+    RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(30),
     /** 카카오 로그인 (D-03). 개발·테스트에서는 비워둘 수 있다. */
     KAKAO_REST_API_KEY: optionalSecret,
     KAKAO_CLIENT_SECRET: optionalSecret,

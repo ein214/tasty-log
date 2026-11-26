@@ -83,7 +83,7 @@ npm run dev
 | api | `DATABASE_SSL`                                                    | 관리형 DB에서 TLS가 필요하면 `true`                                                    |
 | api | `WEB_ORIGIN`                                                      | 웹 주소. 로그인 후 이동·Origin 검증 (기본 `http://localhost:3000`)                     |
 | api | `TRUST_PROXY`                                                     | 신뢰할 프록시 (기본 `loopback`, rate limit의 클라이언트 IP 판단)                       |
-| api | `AUTH_RATE_LIMIT_PER_MINUTE`                                      | 로그인 IP당 분당 한도 (기본 30)                                                        |
+| api | `RATE_LIMIT_PER_MINUTE`                                           | 로그인 IP당 분당 한도 (기본 30)                                                        |
 | api | `KAKAO_REST_API_KEY` · `KAKAO_CLIENT_SECRET` · `KAKAO_ADMIN_KEY`  | 카카오 로그인·연결 끊기 (운영 필수, 개발에선 비우면 로그인만 비활성)                   |
 | api | `KAKAO_REDIRECT_URI`                                              | Kakao Developers에 등록한 값 (기본 `http://localhost:3000/api/v1/auth/kakao/callback`) |
 | api | `STORAGE_DRIVER`                                                  | 사진 저장소 `local`(기본, `.storage/`) · `s3`(운영 필수)                               |

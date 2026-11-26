@@ -29,7 +29,7 @@ export async function createTestApp(
   const env: Env = {
     ...loadEnv(),
     WEB_ORIGIN: TEST_WEB_ORIGIN,
-    AUTH_RATE_LIMIT_PER_MINUTE: 1000,
+    RATE_LIMIT_PER_MINUTE: 1000,
     ...options.env,
   };
 

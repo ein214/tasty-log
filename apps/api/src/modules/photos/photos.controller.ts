@@ -13,9 +13,11 @@ import {
   Res,
   type StreamableFile,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   ApiBody,
   ApiConsumes,
@@ -78,9 +80,11 @@ export class PhotosController {
   ) {}
 
   @Post('tasting-logs/:id/photos')
+  @UseGuards(ThrottlerGuard)
   @UseInterceptors(
     FileInterceptor('file', {
-      limits: { fileSize: PHOTO_MAX_BYTES, files: 1 },
+      // 파일 1개 외의 필드는 받지 않는다(메모리 사용 제한)
+      limits: { fileSize: PHOTO_MAX_BYTES, files: 1, fields: 0 },
     }),
   )
   @ApiConsumes('multipart/form-data')

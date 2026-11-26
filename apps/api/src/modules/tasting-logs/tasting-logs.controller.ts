@@ -10,8 +10,10 @@ import {
   Post,
   Query,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { UuidParam } from '../../common/http/uuid-param.js';
 import type { Page } from '../../common/pagination/pagination.js';
@@ -59,6 +61,7 @@ export class TastingLogsController {
   }
 
   @Post()
+  @UseGuards(ThrottlerGuard)
   @ApiOperation({
     summary: '평가 작성 (멱등)',
     description:

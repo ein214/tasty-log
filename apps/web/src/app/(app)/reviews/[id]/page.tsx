@@ -48,7 +48,8 @@ async function ReviewDetail({
 
   return (
     <article className="space-y-5">
-      {typeof photoFailed === 'string' && (
+      {/* 숫자만 표시: 임의 문구를 URL로 넣어 보여주는 것을 막는다 */}
+      {typeof photoFailed === 'string' && /^[1-5]$/.test(photoFailed) && (
         <p
           role="status"
           className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive"
