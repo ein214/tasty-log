@@ -5,7 +5,6 @@ import { AppException } from '../../common/errors/app.exception.js';
 import type { ErrorDetail } from '../../common/errors/error-response.js';
 import { type Page, pageOffset } from '../../common/pagination/pagination.js';
 import { representativeOrderSql } from '../../database/sql.js';
-import { CategoriesService } from '../categories/categories.service.js';
 import { ProductsService } from '../products/products.service.js';
 import type {
   CreateTastingLogDto,
@@ -68,15 +67,6 @@ type ProductSelection = Pick<
 /** 같은 clientRequestId가 동시에 들어와 다른 요청이 먼저 저장한 경우 (트랜잭션 롤백용) */
 class ConcurrentReplay extends Error {}
 
-function validationFailed(details: ErrorDetail[]): AppException {
-  return new AppException(
-    HttpStatus.BAD_REQUEST,
-    'VALIDATION_FAILED',
-    '입력값을 확인해주세요.',
-    details,
-  );
-}
-
 function invalidAttribute(details: ErrorDetail[]): AppException {
   return new AppException(
     HttpStatus.BAD_REQUEST,
@@ -99,7 +89,6 @@ export class TastingLogsService {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly products: ProductsService,
-    private readonly categories: CategoriesService,
   ) {}
 
   /**
@@ -124,12 +113,12 @@ export class TastingLogsService {
       currencyCode: dto.currencyCode ?? null,
     };
     const details = [...checkTastedAt(tastedAt, now), ...checkPrice(price)];
-    if (details.length) throw validationFailed(details);
+    if (details.length) throw AppException.validation(details);
 
     let id: string;
     try {
       id = await this.dataSource.transaction(async (manager) => {
-        const product = await this.resolveProduct(userId, dto, manager, true);
+        const product = await this.resolveProduct(userId, dto, manager);
         const values = await this.resolveAttributes(
           product,
           dto.attributes ?? [],
@@ -226,12 +215,12 @@ export class TastingLogsService {
           }),
         );
       }
-      if (details.length) throw validationFailed(details);
+      if (details.length) throw AppException.validation(details);
 
       const changesProduct =
         dto.product !== undefined || dto.productId !== undefined;
       const product: ResolvedProduct = changesProduct
-        ? await this.resolveProduct(userId, dto, manager, false)
+        ? await this.resolveProduct(userId, dto, manager)
         : {
             id: current.product_id,
             categoryId: current.category_id,
@@ -372,10 +361,9 @@ export class TastingLogsService {
     userId: string,
     selection: ProductSelection,
     manager: EntityManager,
-    required: boolean,
   ): Promise<ResolvedProduct> {
     if (selection.product !== undefined && selection.productId !== undefined) {
-      throw validationFailed([
+      throw AppException.validation([
         {
           field: 'productId',
           message: '제품 정보와 제품 ID 중 하나만 보내주세요.',
@@ -402,7 +390,7 @@ export class TastingLogsService {
         selection.categoryCode !== undefined &&
         selection.categoryCode !== row.category_code
       ) {
-        throw validationFailed([
+        throw AppException.validation([
           { field: 'categoryCode', message: '제품의 카테고리와 달라요.' },
         ]);
       }
@@ -410,35 +398,27 @@ export class TastingLogsService {
       return { id: row.id, categoryId: row.category_id, categoryActive: true };
     }
 
-    if (selection.product !== undefined) {
-      if (selection.categoryCode === undefined) {
-        throw validationFailed([
-          { field: 'categoryCode', message: '카테고리를 선택해주세요.' },
-        ]);
-      }
-      const { id } = await this.products.findOrCreate(
-        userId,
-        {
-          categoryCode: selection.categoryCode,
-          name: selection.product.name,
-          brand: selection.product.brand,
-          originCountryCode: selection.product.originCountryCode,
-        },
-        manager,
-      );
-      const category = await this.categories.findByCode(
-        selection.categoryCode,
-        manager,
-      );
-      return { id, categoryId: category!.id, categoryActive: true };
-    }
-
-    if (required) {
-      throw validationFailed([
+    if (selection.product === undefined) {
+      throw AppException.validation([
         { field: 'product', message: '제품 정보를 입력해주세요.' },
       ]);
     }
-    throw new Error('resolveProduct: 제품 변경 없이 호출됨');
+    if (selection.categoryCode === undefined) {
+      throw AppException.validation([
+        { field: 'categoryCode', message: '카테고리를 선택해주세요.' },
+      ]);
+    }
+    const { id, categoryId } = await this.products.findOrCreate(
+      userId,
+      {
+        categoryCode: selection.categoryCode,
+        name: selection.product.name,
+        brand: selection.product.brand,
+        originCountryCode: selection.product.originCountryCode,
+      },
+      manager,
+    );
+    return { id, categoryId, categoryActive: true };
   }
 
   private async resolveAttributes(

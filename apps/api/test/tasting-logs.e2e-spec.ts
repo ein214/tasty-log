@@ -329,6 +329,31 @@ describe('Tasting Logs (e2e)', () => {
       ).toContain(field);
     });
 
+    it('길이는 DB와 같이 코드 포인트로 센다 (이모지 메모가 500이 되지 않음)', async () => {
+      // '❤️'는 U+2764 + U+FE0F 두 코드 포인트 → 500개 = 1000자(허용), 501개 = 1002자(거부)
+      await send(
+        'post',
+        '/tasting-logs',
+        quick({ reviewText: '❤️'.repeat(500) }),
+      ).expect(201);
+      const long = await send(
+        'post',
+        '/tasting-logs',
+        quick({ reviewText: '❤️'.repeat(501) }),
+      ).expect(400);
+      expect(long.body.error.details).toEqual([
+        { field: 'reviewText', message: '메모는 1000자 이하로 입력해주세요.' },
+      ]);
+      const name = await send(
+        'post',
+        '/tasting-logs',
+        quick({ product: { name: '❤️'.repeat(51) } }),
+      ).expect(400);
+      expect(
+        name.body.error.details.map((d: { field: string }) => d.field),
+      ).toEqual(['product.name']);
+    });
+
     it.each([
       [[{ code: 'bitterness', value: 3 }], 'attributes.0.code'],
       [

@@ -272,7 +272,8 @@ erDiagram
 - 마이그레이션: `1764000000000-EnableExtensions` → `1764000001000-InitialSchema` → `1764000002000-SeedReferenceData`. revert 3회 → run 왕복 확인.
 - 제약 이름은 `uq_`/`ck_`/`fk_`/`ix_` 접두사로 명시해 에러 처리·테스트에서 식별한다.
 - `normalized_name`·`normalized_brand`는 NFKC 정규화로 길이가 늘 수 있어 `text`로 두고, 원문(`name` 100자, `brand` 50자)에서 길이를 제한한다.
-- 엔티티는 Phase 1이 쓰는 8개 테이블만 작성했다. 업적·초안 테이블의 엔티티는 해당 모듈(Phase 3·4)과 함께 추가한다.
+- TypeORM 엔티티는 리포지토리 API로 다루는 테이블(users, auth_identities, sessions, categories, attribute_definitions)에만 둔다. 제품·평가·세부 값·사진은 SQL로 직접 다루므로 엔티티가 없다 ([D-23](06-decisions.md)).
+- 문자 길이는 PostgreSQL처럼 코드 포인트로 센다(`CharLength`). class-validator `Length`는 이모지 변형 문자(U+FE0F)를 빼고 세서 DB 제약과 어긋난다.
 - 제약 검증은 `apps/api/test/schema.e2e-spec.ts`(22건)가 실제 PostgreSQL에서 확인한다.
 
 ## 4. 공통 규칙

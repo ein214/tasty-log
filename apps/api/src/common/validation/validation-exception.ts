@@ -1,4 +1,3 @@
-import { HttpStatus } from '@nestjs/common';
 import type { ValidationError } from 'class-validator';
 import { AppException } from '../errors/app.exception.js';
 import type { ErrorDetail } from '../errors/error-response.js';
@@ -67,10 +66,5 @@ export function flattenValidationErrors(
 export function validationExceptionFactory(
   errors: ValidationError[],
 ): AppException {
-  return new AppException(
-    HttpStatus.BAD_REQUEST,
-    'VALIDATION_FAILED',
-    '입력값을 확인해주세요.',
-    flattenValidationErrors(errors),
-  );
+  return AppException.validation(flattenValidationErrors(errors));
 }

@@ -73,12 +73,9 @@ export class CategoriesService {
   ): Promise<Category> {
     const category = await this.findByCode(code, manager);
     if (!category) {
-      throw new AppException(
-        HttpStatus.BAD_REQUEST,
-        'VALIDATION_FAILED',
-        '입력값을 확인해주세요.',
-        [{ field: 'categoryCode', message: '없는 카테고리예요.' }],
-      );
+      throw AppException.validation([
+        { field: 'categoryCode', message: '없는 카테고리예요.' },
+      ]);
     }
     if (!category.isActive) {
       throw new AppException(

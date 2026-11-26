@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { normalizeBrand, normalizeProductText } from '@tasty-log/shared';
 import { DataSource, type EntityManager } from 'typeorm';
@@ -38,8 +38,8 @@ export interface ProductDetail {
 export interface ProductInput {
   categoryCode: string;
   name: string;
-  brand?: string;
-  originCountryCode?: string;
+  brand?: string | null;
+  originCountryCode?: string | null;
 }
 
 interface ProductRow {
@@ -110,7 +110,7 @@ export class ProductsService {
     userId: string,
     query: {
       categoryCode?: string;
-      q?: string;
+      q?: string | null;
       page: number;
       pageSize: number;
     },
@@ -161,7 +161,7 @@ export class ProductsService {
     userId: string,
     input: ProductInput,
     manager: EntityManager = this.dataSource.manager,
-  ): Promise<{ id: string; created: boolean }> {
+  ): Promise<{ id: string; categoryId: string; created: boolean }> {
     const category = await this.categories.requireActiveByCode(
       input.categoryCode,
       manager,
@@ -169,12 +169,9 @@ export class ProductsService {
     const name = input.name.trim();
     const normalizedName = normalizeProductText(name);
     if (!normalizedName) {
-      throw new AppException(
-        HttpStatus.BAD_REQUEST,
-        'VALIDATION_FAILED',
-        '입력값을 확인해주세요.',
-        [{ field: 'name', message: '제품명을 입력해주세요.' }],
-      );
+      throw AppException.validation([
+        { field: 'name', message: '제품명을 입력해주세요.' },
+      ]);
     }
     const brand = input.brand?.trim() || null;
     const normalizedBrand = normalizeBrand(brand);
@@ -195,7 +192,9 @@ export class ProductsService {
         input.originCountryCode ?? null,
       ],
     );
-    if (inserted[0]) return { id: inserted[0].id, created: true };
+    if (inserted[0]) {
+      return { id: inserted[0].id, categoryId: category.id, created: true };
+    }
 
     const existing = await manager.query<{ id: string }[]>(
       `SELECT id FROM products
@@ -206,7 +205,7 @@ export class ProductsService {
       // ON CONFLICT가 났는데 행이 없을 수는 없다 — 제약 정의가 바뀐 경우를 드러낸다
       throw new Error('제품 find-or-create 불일치');
     }
-    return { id: existing[0].id, created: false };
+    return { id: existing[0].id, categoryId: category.id, created: false };
   }
 
   /** 내 제품 요약. 없거나 다른 사용자 것이면 null */

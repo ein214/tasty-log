@@ -6,7 +6,7 @@ import {
   REVIEW_TEXT_MAX_LENGTH,
 } from '@tasty-log/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
+import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -18,13 +18,13 @@ import {
   IsUUID,
   Matches,
   Max,
-  MaxLength,
   Min,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/pagination/pagination.js';
 import {
+  CharLength,
   IsRating,
   IsZonedDateTime,
 } from '../../../common/validation/decorators.js';
@@ -33,22 +33,10 @@ import {
   CATEGORY_CODE_PATTERN,
   ProductFieldsDto,
 } from '../../products/dto/product.dto.js';
-
-/** 문자열은 앞뒤 공백 제거, 비면 null(=미입력·지우기). undefined는 그대로(PATCH의 "변경 없음") */
-const TrimToNull = (): PropertyDecorator =>
-  Transform(({ value }: { value: unknown }) => {
-    if (typeof value !== 'string') return value;
-    const trimmed = value.trim();
-    return trimmed === '' ? null : trimmed;
-  });
-
-/** 국가·통화: 대문자화, 빈 문자열은 null */
-const UpperCodeOrNull = (): PropertyDecorator =>
-  Transform(({ value }: { value: unknown }) => {
-    if (typeof value !== 'string') return value;
-    const trimmed = value.trim().toUpperCase();
-    return trimmed === '' ? null : trimmed;
-  });
+import {
+  TrimToNull,
+  UpperCodeOrNull,
+} from '../../../common/validation/transforms.js';
 
 const RATING_MESSAGE = '평점은 0.5~5.0 사이 0.5 단위여야 해요.';
 
@@ -101,7 +89,7 @@ class TastingLogFieldsDto {
   @TrimToNull()
   @ValidateIf(isFilled)
   @IsString({ message: '메모는 문자열이어야 해요.' })
-  @MaxLength(REVIEW_TEXT_MAX_LENGTH, {
+  @CharLength(0, REVIEW_TEXT_MAX_LENGTH, {
     message: `메모는 ${REVIEW_TEXT_MAX_LENGTH}자 이하로 입력해주세요.`,
   })
   reviewText?: string | null;
@@ -124,7 +112,7 @@ class TastingLogFieldsDto {
   @TrimToNull()
   @ValidateIf(isFilled)
   @IsString({ message: '구매 장소는 문자열이어야 해요.' })
-  @MaxLength(PURCHASE_PLACE_MAX_LENGTH, {
+  @CharLength(0, PURCHASE_PLACE_MAX_LENGTH, {
     message: `구매 장소는 ${PURCHASE_PLACE_MAX_LENGTH}자 이하로 입력해주세요.`,
   })
   purchasePlace?: string | null;

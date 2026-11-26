@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import type { DataSource } from 'typeorm';
-import { TastingLog } from '../src/modules/tasting-logs/tasting-log.entity.js';
 import { createTestDataSource, resetUserData } from './helpers/database.js';
 
 /**
@@ -237,15 +236,6 @@ describe('DB 스키마 제약 (e2e)', () => {
           currency_code: 'JPY',
         }),
       ).resolves.toEqual(expect.any(String));
-    });
-
-    it('엔티티로 읽으면 평점이 number로 변환된다', async () => {
-      const userId = await createUser();
-      const id = await createLog(userId, await createProduct(userId), {
-        rating: 4.5,
-      });
-      const log = await db.getRepository(TastingLog).findOneByOrFail({ id });
-      expect(log.rating).toBe(4.5);
     });
   });
 

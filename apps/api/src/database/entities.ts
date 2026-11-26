@@ -4,14 +4,10 @@ import { Session } from '../modules/auth/session.entity.js';
 import { User } from '../modules/auth/user.entity.js';
 import { AttributeDefinition } from '../modules/categories/attribute-definition.entity.js';
 import { Category } from '../modules/categories/category.entity.js';
-import { Photo } from '../modules/photos/photo.entity.js';
-import { Product } from '../modules/products/product.entity.js';
-import { TastingAttributeValue } from '../modules/tasting-logs/tasting-attribute-value.entity.js';
-import { TastingLog } from '../modules/tasting-logs/tasting-log.entity.js';
 
 /**
- * TypeORM 엔티티 목록. 새 엔티티를 추가하면 여기에 등록한다.
- * 업적·블로그 초안 테이블은 스키마만 먼저 만들었고, 엔티티는 해당 모듈(Phase 3·4)과 함께 추가한다.
+ * TypeORM 엔티티 목록. 리포지토리 API로 다루는 테이블만 둔다.
+ * 제품·평가·사진은 SQL로 직접 다루므로 엔티티가 없다 (스키마의 원천은 마이그레이션).
  */
 export const entities: NonNullable<DataSourceOptions['entities']> = [
   User,
@@ -19,8 +15,4 @@ export const entities: NonNullable<DataSourceOptions['entities']> = [
   Session,
   Category,
   AttributeDefinition,
-  Product,
-  TastingLog,
-  TastingAttributeValue,
-  Photo,
 ];

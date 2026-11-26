@@ -5,19 +5,13 @@ import {
   SEARCH_QUERY_MAX_LENGTH,
 } from '@tasty-log/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsIn,
-  IsOptional,
-  IsString,
-  Length,
-  Matches,
-  MaxLength,
-} from 'class-validator';
+import { IsIn, IsOptional, IsString, Matches } from 'class-validator';
+import { CharLength } from '../../../common/validation/decorators.js';
 import { PaginationQueryDto } from '../../../common/pagination/pagination.js';
 import {
   Trim,
-  TrimToUndefined,
-  UpperCode,
+  TrimToNull,
+  UpperCodeOrNull,
 } from '../../../common/validation/transforms.js';
 
 export const CATEGORY_CODE_PATTERN = /^[a-z][a-z_]{0,29}$/;
@@ -35,12 +29,12 @@ export class SearchProductsQueryDto extends PaginationQueryDto {
     example: '메이지',
   })
   @IsOptional()
-  @TrimToUndefined()
+  @TrimToNull()
   @IsString({ message: '검색어는 문자열이어야 해요.' })
-  @MaxLength(SEARCH_QUERY_MAX_LENGTH, {
+  @CharLength(0, SEARCH_QUERY_MAX_LENGTH, {
     message: `검색어는 ${SEARCH_QUERY_MAX_LENGTH}자 이하로 입력해주세요.`,
   })
-  q?: string;
+  q?: string | null;
 }
 
 /** 제품 식별·표시 필드. 평가 작성의 `product`에서도 같은 규칙을 쓴다 */
@@ -51,7 +45,7 @@ export class ProductFieldsDto {
   })
   @Trim()
   @IsString({ message: '제품명을 입력해주세요.' })
-  @Length(1, PRODUCT_NAME_MAX_LENGTH, {
+  @CharLength(1, PRODUCT_NAME_MAX_LENGTH, {
     message: `제품명은 1~${PRODUCT_NAME_MAX_LENGTH}자로 입력해주세요.`,
   })
   name!: string;
@@ -61,21 +55,21 @@ export class ProductFieldsDto {
     maxLength: PRODUCT_BRAND_MAX_LENGTH,
   })
   @IsOptional()
-  @TrimToUndefined()
+  @TrimToNull()
   @IsString({ message: '브랜드는 문자열이어야 해요.' })
-  @MaxLength(PRODUCT_BRAND_MAX_LENGTH, {
+  @CharLength(0, PRODUCT_BRAND_MAX_LENGTH, {
     message: `브랜드는 ${PRODUCT_BRAND_MAX_LENGTH}자 이하로 입력해주세요.`,
   })
-  brand?: string;
+  brand?: string | null;
 
   @ApiPropertyOptional({
     description: '원산지 (ISO 3166-1 alpha-2)',
     example: 'JP',
   })
   @IsOptional()
-  @UpperCode()
+  @UpperCodeOrNull()
   @IsIn(COUNTRY_CODES, { message: '국가 코드가 올바르지 않아요.' })
-  originCountryCode?: string;
+  originCountryCode?: string | null;
 }
 
 export class CreateProductDto extends ProductFieldsDto {

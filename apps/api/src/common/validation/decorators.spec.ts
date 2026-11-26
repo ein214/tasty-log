@@ -1,6 +1,6 @@
 import { validateSync } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { IsRating, IsZonedDateTime } from './decorators.js';
+import { CharLength, IsRating, IsZonedDateTime } from './decorators.js';
 
 class Sample {
   @IsRating()
@@ -44,4 +44,28 @@ describe('IsZonedDateTime', () => {
   ])('%j 거부', (at) => {
     expect(errors(4, at)).toEqual(['at']);
   });
+});
+
+class Text {
+  @CharLength(1, 4)
+  value: unknown;
+}
+
+describe('CharLength', () => {
+  const ok = (value: unknown) =>
+    validateSync(Object.assign(new Text(), { value })).length === 0;
+
+  it('PostgreSQL처럼 코드 포인트로 센다 (❤️ = 2자, 🥛 = 1자)', () => {
+    expect(ok('❤️❤️')).toBe(true); // 4
+    expect(ok('❤️❤️❤️')).toBe(false); // 6
+    expect(ok('🥛🥛🥛🥛')).toBe(true); // 4
+    expect(ok('한글한글')).toBe(true);
+  });
+
+  it.each(['', 'abcde', 42, null])(
+    '범위 밖이거나 문자열이 아니면(%j) 거부',
+    (value) => {
+      expect(ok(value)).toBe(false);
+    },
+  );
 });
