@@ -129,4 +129,5 @@ Phase 5에서 확정합니다. 현재 기본안은 [docs/06-decisions.md D-13](d
 - [x] Phase 1.9 카테고리·제품 API
 - [x] Phase 1.10 평가 CRUD API
 - [x] Phase 1.11 사진 업로드 API (S3 실연동은 미검증)
-- [ ] Phase 1.12 최소 UI
+- [x] Phase 1.12 최소 UI (로그인·작성·목록·상세)
+- [ ] Phase 2 Critic Experience

@@ -31,7 +31,8 @@ apps/web/src/app/
         └── [id]/page.tsx        # Screen 08 Editor
 ```
 
-- `src/proxy.ts`(Next.js 16의 미들웨어 파일): 세션 쿠키가 없으면 `(app)` 경로에서 `/login?next=...`로 리다이렉트. 실제 유효성은 API가 판단하며 401 수신 시 전역 핸들러가 로그인으로 이동.
+- `src/proxy.ts`(Next.js 16의 미들웨어 파일): 세션 쿠키가 없으면 `(app)` 경로에서 `/login?next=...`로 리다이렉트하고, 있으면 쿠키 만료를 30일로 다시 맞춘다. 실제 유효성은 API가 판단하며 401 수신 시 로그인으로 이동.
+- 1.12 최소 UI의 구현 방식과 범위 차이는 [D-25](06-decisions.md) 참고.
 - `/api/*`는 `next.config.ts` rewrites로 API 서버에 프록시.
 
 ## 2. 기능(feature) 단위 디렉터리

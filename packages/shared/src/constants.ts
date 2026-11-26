@@ -28,3 +28,7 @@ export const TASTED_AT_MIN = '2000-01-01T00:00:00.000Z';
 /** 사진 (docs/03-api.md §2.7) */
 export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 export const MAX_PHOTOS_PER_LOG = 5;
+
+/** 세션 쿠키 (D-03). 웹 proxy가 브라우저 쿠키 만료를 API와 같게 연장한다 */
+export const SESSION_COOKIE_NAME = 'tl_session';
+export const SESSION_TTL_DAYS = 30;
