@@ -10,27 +10,58 @@
 > 범위는 [D-26](06-decisions.md), 배포는 D-13·D-28, 작업 방식은 D-29. 한 줄이 60~90분·커밋 하나다. **(사용자)** 표시는 계정·비밀 키 작업이라 사용자가 직접 한다.
 > 아래의 옛 Phase 2~5 표는 기록으로 남기며, 이 로드맵이 우선한다.
 
-| #    | 작업                                                                                                       | 검증·산출물                                     | 상태            |
-| ---- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | --------------- |
-| R1   | 범위·배포·작업 방식 결정 기록, 작업 계획 재작성, `AGENTS.md` 연결                                          | D-26~D-29                                       | 완료 2026-12-07 |
-| R2   | GitHub 원격(`ein214/tasty-log`, public), CI 실제 실행, `main` 브랜치 보호, Secret scanning·Push protection | CI 성공(2026-11-26 푸시)                        | 완료 2026-12-07 |
-| R3.1 | **(사용자)** Neon 프로젝트 생성 → 로컬에서 원격 DB로 마이그레이션 실행                                     | 마이그레이션 up, `/health` DB 확인              |                 |
-| R3.2 | **(사용자)** R2 버킷·API 토큰 생성 → 로컬 API를 R2에 붙여 업로드·조회·삭제                                 | 수동 확인, 버킷 비공개 확인                     |                 |
-| R4.1 | API 운영 빌드·시작 명령, 배포 시 마이그레이션, 운영 환경변수 목록(R-20)                                    | 운영 모드 로컬 실행, 환경변수 누락 시 시작 실패 | 완료 2026-12-07 |
-| R4.2 | **(사용자)** Render 서비스 생성 → API 배포                                                                 | 운영 `/health` 200, Swagger 비노출              |                 |
-| R5.1 | **(사용자)** Vercel 프로젝트 → 웹 배포, `/api` rewrite 대상·`TRUST_PROXY` 결정                             | 웹 → API 프록시 응답, D-기록                    |                 |
-| R5.2 | **(사용자)** 카카오 앱 등록·운영 Redirect URI → 실제 로그인·로그아웃·탈퇴                                  | 수동 확인                                       |                 |
-| R6   | 폴드 실기기(접은·펼친 화면)에서 첫 기록, 콜드 스타트·사진 업로드 크기 측정                                 | 측정값 기록, D-13 바꿀 조건 판단                |                 |
-| R7.1 | Claude-BugHunter 설치 전 검토(설정·훅·스크립트), 프로젝트 범위 설치·커밋 고정                              | 검토 결과 기록                                  |                 |
-| R7.2 | 배포 주소 점검 → 발견 항목 수정 → 재검증                                                                   | 점검 기록(사용자 승인 후 실행)                  |                 |
-| R8.1 | 디자인 시안 2~3개(홈·목록 카드, 접은·펼친 폭) — R3~R6과 병렬 가능                                          | 시안 비교 → 사용자·남자친구 선택                |                 |
-| R8.2 | 디자인 토큰·폰트 교체, 가벼운 CSS 움직임(`prefers-reduced-motion` 존중)                                    | 화면 확인                                       |                 |
-| R8.3 | 화면별 적용: 홈 / 목록(펼친 화면 2열) / 작성 / 상세 — 화면 하나가 한 단위                                  | 접은·펼친 폭 확인                               |                 |
-| R8.4 | manifest·아이콘 (D-12)                                                                                     | 홈 화면 추가 확인                               |                 |
-| R9.0 | 남자친구 의견 수렴 → R9 범위 확정                                                                          | 06-decisions 갱신                               |                 |
-| R9.x | 옛 2.1(검색·필터 단순화), 2.2·2.3(랭킹), 랭킹 화면, 간단 통계, 작성 폼 임시 저장 — 단위로 쪼개서 진행      | 옛 Phase 2 검증 기준                            |                 |
-| R9.e | Playwright 핵심 2~3개(로그인 → 기록 → 조회)                                                                | CI 통과                                         |                 |
-| R10  | AWS 이전 (D-28 조건 충족 시) — 착수 때 단위로 쪼갠다                                                       | 전후 응답 시간·비용 비교 기록                   |                 |
+| #    | 작업                                                                                                       | 검증·산출물                                     | 상태                                                           |
+| ---- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------- |
+| R1   | 범위·배포·작업 방식 결정 기록, 작업 계획 재작성, `AGENTS.md` 연결                                          | D-26~D-29                                       | 완료 2026-12-07                                                |
+| R2   | GitHub 원격(`ein214/tasty-log`, public), CI 실제 실행, `main` 브랜치 보호, Secret scanning·Push protection | CI 성공(2026-11-26 푸시)                        | 완료 2026-12-07                                                |
+| R3.1 | **(사용자)** Neon 프로젝트 생성 → 로컬에서 원격 DB로 마이그레이션 실행                                     | 마이그레이션 up, `/health` DB 확인              | 완료 2026-12-07                                                |
+| R3.2 | **(사용자)** R2 버킷·API 토큰 생성 → 로컬 API를 R2에 붙여 업로드·조회·삭제                                 | 수동 확인, 버킷 비공개 확인                     | 완료 2026-12-07                                                |
+| R4.1 | API 운영 빌드·시작 명령, 배포 시 마이그레이션, 운영 환경변수 목록(R-20)                                    | 운영 모드 로컬 실행, 환경변수 누락 시 시작 실패 | 완료 2026-12-07                                                |
+| R4.2 | **(사용자)** Render 서비스 생성 → API 배포                                                                 | 운영 `/health` 200, Swagger 비노출              |                                                                |
+| R5.1 | **(사용자)** Vercel 프로젝트 → 웹 배포, `/api` rewrite 대상·`TRUST_PROXY` 결정                             | 웹 → API 프록시 응답, D-기록                    |                                                                |
+| R5.2 | **(사용자)** 카카오 앱 등록·운영 Redirect URI → 실제 로그인·로그아웃·탈퇴                                  | 수동 확인                                       |                                                                |
+| R6   | 폴드 실기기(접은·펼친 화면)에서 첫 기록, 콜드 스타트·사진 업로드 크기 측정                                 | 측정값 기록, D-13 바꿀 조건 판단                |                                                                |
+| R7.1 | Claude-BugHunter 설치 전 검토(설정·훅·스크립트), 프로젝트 범위 설치·커밋 고정                              | 검토 결과 기록                                  |                                                                |
+| R7.2 | 배포 주소 점검 → 발견 항목 수정 → 재검증                                                                   | 점검 기록(사용자 승인 후 실행)                  |                                                                |
+| R8.1 | 디자인 시안 2~3개(홈·목록 카드, 접은·펼친 폭) — R3~R6과 병렬 가능                                          | 시안 비교 → 사용자·남자친구 선택                | 완료 2026-12-07 — A(따뜻한 에디토리얼) + 제목 IBM Plex Sans KR |
+| R8.2 | 디자인 토큰·폰트 교체, 가벼운 CSS 움직임(`prefers-reduced-motion` 존중)                                    | 화면 확인                                       |                                                                |
+| R8.3 | 화면별 적용: 홈 / 목록(펼친 화면 2열) / 작성 / 상세 — 화면 하나가 한 단위                                  | 접은·펼친 폭 확인                               |                                                                |
+| R8.4 | manifest·아이콘 (D-12)                                                                                     | 홈 화면 추가 확인                               |                                                                |
+| R9.0 | 남자친구 의견 수렴 → R9 범위 확정                                                                          | 06-decisions 갱신                               |                                                                |
+| R9.x | 옛 2.1(검색·필터 단순화), 2.2·2.3(랭킹), 랭킹 화면, 간단 통계, 작성 폼 임시 저장 — 단위로 쪼개서 진행      | 옛 Phase 2 검증 기준                            |                                                                |
+| R9.e | Playwright 핵심 2~3개(로그인 → 기록 → 조회)                                                                | CI 통과                                         |                                                                |
+| R10  | AWS 이전 (D-28 조건 충족 시) — 착수 때 단위로 쪼갠다                                                       | 전후 응답 시간·비용 비교 기록                   |                                                                |
+
+## R3 결과 (2026-12-07)
+
+| 항목   | 결과                                                                                                                                         |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| DB     | Neon(ap-southeast-1, pooler 엔드포인트). 로컬에서 `DATABASE_SSL=true`로 마이그레이션 2개 적용, 재실행 시 대기 없음, `/health` `database: up` |
+| 사진   | R2 버킷 `tasty-log-photos`, 버킷 하나에 한정한 Object Read & Write 토큰. `S3Disk`로 쓰기·존재 확인·삭제 성공, 서명 없는 요청은 400(비공개)   |
+| 분리   | Neon·R2는 운영 전용. 로컬 개발은 Docker PostgreSQL(5434) + 로컬 디스크. 운영 값은 R4.2에서 Render 환경변수로 옮긴다                          |
+| 미검증 | API 경유 사진 업로드 전체 흐름은 R4.2 배포 후 확인(통합 테스트는 메모리 디스크)                                                              |
+
+## R4.1 API 운영 빌드·시작·마이그레이션 결과 (2026-12-07)
+
+| 항목         | 결과                                                                                                                                                                                     |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 실행 방식    | 멀티 스테이지 `apps/api/Dockerfile`(shared·api만 빌드, 런타임은 devDependencies 없음·`node` 사용자·`NODE_ENV=production`) + 루트 `.dockerignore`(`.env` 제외) + `render.yaml` — D-30     |
+| 마이그레이션 | Render pre-deploy command는 유료 전용 → `CMD`에서 `migration:run && exec node dist/main.js` — D-31                                                                                       |
+| 환경변수     | 운영에서 `DATABASE_SSL` 명시, `WEB_ORIGIN`·`KAKAO_REDIRECT_URI` https 검증 추가(R-20) + 단위 테스트. 목록은 README "배포"                                                                |
+| 로컬 검증    | 이미지 빌드 → 로컬 PostgreSQL 새 DB(`host.docker.internal:5434`) 대상 실행: 마이그레이션 3개 적용, `/api/v1/health` 200, `/api/docs`·`/api/docs-json` 404, PID 1이 node, sharp 로드 확인 |
+| 실패 확인    | `DATABASE_SSL`·`KAKAO_ADMIN_KEY` 누락 → 환경변수 검증 실패로 종료(exit 1), 없는 DB → 마이그레이션 실패로 서버 미기동(exit 1)                                                             |
+| 검사         | `npm run check`, `npm run test:e2e` 통과                                                                                                                                                 |
+| 미검증       | Render 실제 빌드(amd64)·배포, Neon TLS 연결, R2 업로드 — R4.2·R3에서 확인                                                                                                                |
+
+### R4.2 사용자 할 일 (Render 대시보드)
+
+1. R3.1(Neon)·R3.2(R2)가 끝나 DB 주소와 R2 키가 준비되어 있는지 확인한다.
+2. Render 가입 → GitHub 연결에서 `ein214/tasty-log` 저장소 접근만 허용한다.
+3. New → Blueprint → 저장소 선택 → `main`의 `render.yaml`을 읽어 `tastylog-api`(Docker, Free, Singapore)가 표시되는지 확인한다.
+4. `sync: false` 값을 입력한다(채팅에 붙여 넣지 않는다): `DATABASE_URL`(Neon pooler 주소), `WEB_ORIGIN`·`KAKAO_REDIRECT_URI`(Vercel 주소가 아직 없으면 `https://<예정 프로젝트명>.vercel.app` 형식으로 넣고 R5.1에서 고친다), `KAKAO_*` 3개(R5.2 전이면 임시 값, R5.2에서 교체), `S3_BUCKET`·`S3_ENDPOINT`·`AWS_ACCESS_KEY_ID`·`AWS_SECRET_ACCESS_KEY`(R2).
+5. Apply → 첫 배포 로그에서 마이그레이션 실행 후 `Nest application successfully started`가 나오는지 본다. 환경변수 검증 실패가 나오면 해당 변수를 고친 뒤 Manual Deploy.
+6. `https://<서비스>.onrender.com/api/v1/health` → `{"status":"ok","database":"up"}`, `/api/docs` → 404를 확인하고, 서비스 주소를 R5.1(Vercel rewrite 대상)용으로 기록한다.
+7. 확인 결과를 감독 세션에 알려 D-30·D-31 확정 여부를 승인한다.
 
 ## Phase 1 — Foundation
 
@@ -259,25 +290,3 @@ Phase 3은 보류, Phase 4는 삭제, Phase 5는 R4~R8·R9.e로 대체되었다.
 | 업로드         | 실제 디코딩 형식 판별, 10MB·4천만 픽셀 한도, 메타데이터 제거, 서버가 정한 키, `nosniff`·`private` 캐시                                                                                                                 |
 | 이번에 고친 것 | ① 평가 작성·사진 업로드 rate limit 추가(R-21) ② 상세 화면 `?photoFailed=`에 임의 문구를 넣어 보여줄 수 있던 문제(숫자만 허용) ③ 웹 응답에 클릭재킹 방지·nosniff·Referrer-Policy 헤더 ④ 업로드 요청의 파일 외 필드 차단 |
 | 남은 위험      | 운영 설정 누락(R-20), 사용자별 저장 용량 한도 없음(R-21), rate limit 메모리 저장(D-21), 실제 카카오·S3 연동 미검증                                                                                                     |
-
-## R4.1 API 운영 빌드·시작·마이그레이션 결과 (2026-12-07)
-
-| 항목         | 결과                                                                                                                                                                                     |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 실행 방식    | 멀티 스테이지 `apps/api/Dockerfile`(shared·api만 빌드, 런타임은 devDependencies 없음·`node` 사용자·`NODE_ENV=production`) + 루트 `.dockerignore`(`.env` 제외) + `render.yaml` — D-30     |
-| 마이그레이션 | Render pre-deploy command는 유료 전용 → `CMD`에서 `migration:run && exec node dist/main.js` — D-31                                                                                       |
-| 환경변수     | 운영에서 `DATABASE_SSL` 명시, `WEB_ORIGIN`·`KAKAO_REDIRECT_URI` https 검증 추가(R-20) + 단위 테스트. 목록은 README "배포"                                                                |
-| 로컬 검증    | 이미지 빌드 → 로컬 PostgreSQL 새 DB(`host.docker.internal:5434`) 대상 실행: 마이그레이션 3개 적용, `/api/v1/health` 200, `/api/docs`·`/api/docs-json` 404, PID 1이 node, sharp 로드 확인 |
-| 실패 확인    | `DATABASE_SSL`·`KAKAO_ADMIN_KEY` 누락 → 환경변수 검증 실패로 종료(exit 1), 없는 DB → 마이그레이션 실패로 서버 미기동(exit 1)                                                             |
-| 검사         | `npm run check`, `npm run test:e2e` 통과                                                                                                                                                 |
-| 미검증       | Render 실제 빌드(amd64)·배포, Neon TLS 연결, R2 업로드 — R4.2·R3에서 확인                                                                                                                |
-
-### R4.2 사용자 할 일 (Render 대시보드)
-
-1. R3.1(Neon)·R3.2(R2)가 끝나 DB 주소와 R2 키가 준비되어 있는지 확인한다.
-2. Render 가입 → GitHub 연결에서 `ein214/tasty-log` 저장소 접근만 허용한다.
-3. New → Blueprint → 저장소 선택 → `main`의 `render.yaml`을 읽어 `tastylog-api`(Docker, Free, Singapore)가 표시되는지 확인한다.
-4. `sync: false` 값을 입력한다(채팅에 붙여 넣지 않는다): `DATABASE_URL`(Neon pooler 주소), `WEB_ORIGIN`·`KAKAO_REDIRECT_URI`(Vercel 주소가 아직 없으면 `https://<예정 프로젝트명>.vercel.app` 형식으로 넣고 R5.1에서 고친다), `KAKAO_*` 3개(R5.2 전이면 임시 값, R5.2에서 교체), `S3_BUCKET`·`S3_ENDPOINT`·`AWS_ACCESS_KEY_ID`·`AWS_SECRET_ACCESS_KEY`(R2).
-5. Apply → 첫 배포 로그에서 마이그레이션 실행 후 `Nest application successfully started`가 나오는지 본다. 환경변수 검증 실패가 나오면 해당 변수를 고친 뒤 Manual Deploy.
-6. `https://<서비스>.onrender.com/api/v1/health` → `{"status":"ok","database":"up"}`, `/api/docs` → 404를 확인하고, 서비스 주소를 R5.1(Vercel rewrite 대상)용으로 기록한다.
-7. 확인 결과를 감독 세션에 알려 D-30·D-31 확정 여부를 승인한다.
