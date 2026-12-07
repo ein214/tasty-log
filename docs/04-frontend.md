@@ -141,15 +141,15 @@ ReviewForm
 
 ## 4. 공용 컴포넌트
 
-| 컴포넌트                  | 설명                                                   | 접근성                                   |
-| ------------------------- | ------------------------------------------------------ | ---------------------------------------- |
-| `StarRating`              | 읽기 전용 별점, 숫자 병기                              | `aria-label="평점 4.5점 (5점 만점)"`     |
-| `RatingInput`             | 0.5 단위 입력                                          | `role="slider"`, 좌우 화살표 키 0.5 증감 |
-| `BottomNav`               | 홈·평가·랭킹·마이 4탭                                  | `nav aria-label`, 현재 탭 `aria-current` |
-| `AppShell`                | md 미만: 하단 탭, md 이상: 좌측 사이드바 + 넓은 콘텐츠 |                                          |
-| `EmptyState`/`ErrorState` | 아이콘 + 문구 + CTA                                    |                                          |
-| `FeedbackDialog`          | 업적/레벨 축하. 우선순위 1개 강조 + 나머지 요약 한 줄  | 포커스 트랩, Esc 닫기                    |
-| `CountryFlag`             | 국기 이모지 + 국가명(색상만 의존 금지)                 |                                          |
+| 컴포넌트                  | 설명                                                     | 접근성                                   |
+| ------------------------- | -------------------------------------------------------- | ---------------------------------------- |
+| `StarRating`              | 읽기 전용 별점, 숫자 병기                                | `aria-label="평점 4.5점 (5점 만점)"`     |
+| `RatingInput`             | 0.5 단위 입력                                            | `role="slider"`, 좌우 화살표 키 0.5 증감 |
+| `BottomNav`               | 홈·평가·랭킹·마이 4탭                                    | `nav aria-label`, 현재 탭 `aria-current` |
+| `AppShell`                | 하단 탭 + 최대 폭 제한 가운데 정렬 (사이드바 없음, D-27) |                                          |
+| `EmptyState`/`ErrorState` | 아이콘 + 문구 + CTA                                      |                                          |
+| `FeedbackDialog`          | 업적/레벨 축하. 우선순위 1개 강조 + 나머지 요약 한 줄    | 포커스 트랩, Esc 닫기                    |
+| `CountryFlag`             | 국기 이모지 + 국가명(색상만 의존 금지)                   |                                          |
 
 ## 5. 디자인 토큰
 
@@ -180,6 +180,5 @@ ReviewForm
 ## 7. PWA
 
 - `app/manifest.ts`: name "Tasty Log", short_name, `display: standalone`, theme/background color, 192/512 아이콘(maskable 포함)
-- Service Worker: 정적 자산(Next 빌드 산출물, 아이콘, 폰트)만 캐시. `/api/*` 응답은 캐시하지 않음(개인 데이터·사진 비공개 원칙)
-- 오프라인 시 "인터넷 연결을 확인해주세요" 폴백 페이지
-- 구현 도구는 Phase 5에서 확정 ([D-12](06-decisions.md))
+- Service Worker·오프라인 폴백은 두지 않는다 ([D-12](06-decisions.md)). 웹 우선이며 홈 화면 추가만 지원한다.
+- 디자인 토큰(§5)은 R8 디자인 개편에서 교체된다.
