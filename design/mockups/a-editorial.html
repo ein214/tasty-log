@@ -6,7 +6,7 @@
     <title>A. 따뜻한 에디토리얼 | Tasty Log</title>
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700&family=IBM+Plex+Sans+KR:wght@700&family=Noto+Sans+KR:wght@700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@700&display=swap"
     />
     <style>
       :root {
@@ -113,36 +113,6 @@
       .guide p {
         color: var(--shell-muted);
         word-break: keep-all;
-      }
-      .font-options {
-        min-inline-size: 0;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin: 14px 0 0;
-        padding: 0;
-        border: 0;
-        font-size: 0.8125rem;
-        font-weight: 700;
-      }
-      .font-options legend {
-        padding: 0 0 6px;
-      }
-      .font-options button {
-        min-width: 44px;
-        min-height: 44px;
-        padding-inline: 9px;
-        border: 1px solid var(--control);
-        border-radius: 2px;
-        background: var(--card);
-      }
-      .font-options button[aria-pressed='true'] {
-        border-color: var(--accent);
-        background: var(--accent);
-        color: var(--on-accent);
-      }
-      .font-options button:focus-visible {
-        outline-color: var(--accent);
       }
       .scroll-hint {
         display: none;
@@ -820,19 +790,13 @@
     <header class="guide">
       <div>
         <a class="back" href="index.html"
-          ><span aria-hidden="true">←</span> 시안 비교</a
+          ><span aria-hidden="true">←</span> 시안 안내</a
         >
         <h1>A. 따뜻한 에디토리얼</h1>
         <p>
           따뜻한 종이색과 굵은 산세리프 제목, 가는 구분선으로 이어지는 시음
           노트.
         </p>
-        <fieldset class="font-options">
-          <legend>제목 서체 비교</legend>
-          <button type="button" aria-pressed="true">IBM Plex Sans KR</button>
-          <button type="button" aria-pressed="false">Gothic A1</button>
-          <button type="button" aria-pressed="false">Noto Sans KR</button>
-        </fieldset>
         <p class="scroll-hint">가로로 밀어 펼친 화면을 볼 수 있어요.</p>
       </div>
 
@@ -843,9 +807,7 @@
         <tbody>
           <tr>
             <th scope="row">제목 서체</th>
-            <td id="current-title-font" colspan="3" aria-live="polite">
-              IBM Plex Sans KR
-            </td>
+            <td colspan="3">IBM Plex Sans KR</td>
           </tr>
           <tr>
             <th scope="row">본문 서체</th>
@@ -1476,24 +1438,6 @@
       </section>
     </main>
     <script>
-      const fontOptions = document.querySelector('.font-options');
-      const currentTitleFont = document.querySelector('#current-title-font');
-
-      for (const button of fontOptions.querySelectorAll('button')) {
-        button.addEventListener('click', () => {
-          const name = button.textContent.trim();
-          document.documentElement.style.setProperty(
-            '--title-font',
-            `'${name}', var(--system)`,
-          );
-          fontOptions
-            .querySelector('[aria-pressed="true"]')
-            .setAttribute('aria-pressed', 'false');
-          button.setAttribute('aria-pressed', 'true');
-          currentTitleFont.textContent = name;
-        });
-      }
-
       for (const panel of document.querySelectorAll('.device.reviews')) {
         const search = panel.querySelector('input');
         const chips = panel.querySelectorAll('.filters button');
