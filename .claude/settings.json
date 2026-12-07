@@ -1,6 +1,7 @@
 {
   "permissions": {
     "allow": [
+      "Edit(./**)",
       "Bash(git status:*)",
       "Bash(git log:*)",
       "Bash(git diff:*)",
@@ -55,7 +56,9 @@
       "Read(**/.env.*.local)",
       "Edit(**/.env)",
       "Bash(git push --force:*)",
-      "Bash(git push -f:*)"
+      "Bash(git push -f:*)",
+      "Edit(./.claude/**)",
+      "Edit(./.github/**)"
     ]
   }
 }
