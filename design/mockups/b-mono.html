@@ -1,0 +1,1453 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B. 모노톤과 코발트 | Tasty Log</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css"
+    />
+    <style>
+      :root {
+        --bg: #f5f5f5;
+        --card: #ffffff;
+        --ink: #151515;
+        --muted: #565656;
+        --accent: #2047d4;
+        --star: #242424;
+      }
+      * {
+        box-sizing: border-box;
+      }
+
+      :root {
+        --shell: #e9e9e6;
+        --shell-ink: #222424;
+        --shell-muted: #4e5251;
+        --shell-border: #c4c8c5;
+        --system: system-ui, sans-serif;
+        --body-font: var(--system);
+        --title-font: var(--body-font);
+        color: var(--shell-ink);
+        background: var(--shell);
+        font: 16px/1.5 var(--system);
+      }
+
+      body,
+      h1,
+      h2,
+      h3,
+      h4,
+      p,
+      dl,
+      dd,
+      ul {
+        margin: 0;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 1;
+      }
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible,
+      .viewport:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        border: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      .guide {
+        max-width: 1144px;
+        margin: auto;
+        padding: 30px 20px 36px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(340px, 440px);
+        gap: 24px;
+        align-items: end;
+      }
+      .back {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--shell-muted);
+        font-size: 0.875rem;
+      }
+      .back:hover {
+        text-decoration: underline;
+      }
+      .guide h1 {
+        font-size: clamp(1.625rem, 4.4vw, 2.75rem);
+        line-height: 1.15;
+        letter-spacing: -0.055em;
+        margin-block: 5px 10px;
+      }
+      .guide p {
+        color: var(--shell-muted);
+        word-break: keep-all;
+      }
+      .scroll-hint {
+        display: none;
+      }
+      .tokens {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.8125rem;
+      }
+      .tokens caption {
+        text-align: left;
+        padding-bottom: 6px;
+        color: var(--shell-muted);
+        font-weight: 700;
+      }
+      .tokens th,
+      .tokens td {
+        border-top: 1px solid var(--shell-border);
+        text-align: left;
+        padding: 4px 6px 4px 0;
+      }
+      .tokens th {
+        color: var(--shell-muted);
+        font-weight: 500;
+      }
+      .tokens td {
+        white-space: nowrap;
+      }
+      .swatch {
+        display: inline-block;
+        vertical-align: -0.05em;
+        width: 0.75rem;
+        height: 0.75rem;
+        border: 1px solid #777;
+        background: var(--sample);
+        margin-right: 0.375rem;
+      }
+      main {
+        display: grid;
+        gap: 42px;
+        margin-bottom: 50px;
+      }
+      .comparison {
+        min-width: 0;
+      }
+      .comparison h2 {
+        max-width: 1144px;
+        padding-inline: 20px;
+        margin: 0 auto 8px;
+        font-size: 1.125rem;
+      }
+      .viewport {
+        overflow-x: auto;
+        outline-offset: -2px;
+      }
+      .variants {
+        display: grid;
+        grid-template-columns: 360px 720px;
+        gap: 24px;
+        align-items: start;
+        width: max-content;
+        margin-inline: auto;
+      }
+      .size {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 12px;
+        color: var(--shell-muted);
+        border-top: 1px solid var(--shell-border);
+        font-size: 0.8125rem;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .device {
+        container-type: inline-size;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.5 var(--body-font);
+        overflow: clip;
+        outline: 1px solid var(--shell-border);
+        outline-offset: -1px;
+      }
+      .brand,
+      .app-content,
+      .app-nav {
+        width: 100%;
+        max-width: var(--max-content);
+        margin-inline: auto;
+      }
+      .brand,
+      .app-content {
+        padding-inline: var(--gutter);
+      }
+      .brand {
+        min-height: 55px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        line-height: 1.15;
+      }
+      .app-content {
+        padding-top: 22px;
+        padding-bottom: 24px;
+      }
+      .hero {
+        display: grid;
+        align-items: start;
+        justify-items: start;
+      }
+      .hero h3,
+      .list-header h3 {
+        font: 800 var(--headline)/1.08 var(--title-font);
+        letter-spacing: -0.065em;
+        overflow-wrap: anywhere;
+      }
+      .new-review {
+        min-height: 44px;
+        border: 0;
+        padding: 0 14px;
+        font-weight: 700;
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        font-size: 0.875rem;
+      }
+      .stats div {
+        display: flex;
+        flex-direction: column-reverse;
+      }
+      .stats dt {
+        color: var(--muted);
+      }
+      .stats dd {
+        font: 700 var(--metric)/1.05 var(--title-font);
+        letter-spacing: -0.07em;
+        font-variant-numeric: lining-nums tabular-nums;
+      }
+      .section-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .section-title h3 {
+        font-size: 1.25rem;
+      }
+      .section-title a {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--accent);
+        font-size: 0.875rem;
+        font-weight: 700;
+      }
+      .section-title a:hover {
+        text-decoration: underline;
+      }
+      .reviews .reviews,
+      .home .reviews {
+        display: grid;
+      }
+      .review[hidden] {
+        display: none;
+      }
+      .review {
+        display: grid;
+        gap: 12px;
+        min-width: 0;
+        background: var(--card);
+      }
+      .review-copy {
+        min-width: 0;
+      }
+      .review-copy h4 {
+        font-size: 1.0625rem;
+        line-height: 1.32;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+      }
+      .category {
+        display: inline-block;
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 1.35;
+      }
+      .rating {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 3px;
+        font-size: 0.875rem;
+      }
+      .stars {
+        position: relative;
+        color: var(--star-empty);
+        white-space: nowrap;
+        font:
+          1rem/1 Arial,
+          sans-serif;
+        letter-spacing: 0.045em;
+      }
+      .stars span {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: var(--fill);
+        overflow: hidden;
+        color: var(--star);
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 8px;
+        margin-top: 3px;
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+      .meta time {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .memo {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-top: 6px;
+        font-size: 1rem;
+        line-height: 1.48;
+        color: var(--muted);
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+      }
+
+      .photo {
+        position: relative;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        isolation: isolate;
+        background: var(--photo-bg);
+      }
+      .photo::before {
+        content: '';
+        position: absolute;
+        inset: 14% 15%;
+        background: radial-gradient(ellipse, var(--light), transparent 72%);
+        opacity: 0.6;
+      }
+      .photo::after {
+        content: '';
+        width: clamp(26px, 34%, 62px);
+        height: 68%;
+        max-height: 116px;
+        transform: rotate(var(--angle, -9deg));
+        clip-path: polygon(
+          18% 0,
+          65% 0,
+          100% 23%,
+          100% 100%,
+          0 100%,
+          0 23%,
+          18% 11%
+        );
+        background:
+          linear-gradient(90deg, transparent 72%, #0003 72%, #0005 100%),
+          linear-gradient(
+            180deg,
+            #fff6 22%,
+            #0001 23% 26%,
+            transparent 27% 51%,
+            var(--band) 52% 81%,
+            transparent 82%
+          ),
+          linear-gradient(120deg, var(--light), var(--pack));
+      }
+      .sangha {
+        --angle: 8deg;
+      }
+      .hokkaido {
+        --angle: -15deg;
+      }
+      .coffee {
+        --angle: 12deg;
+      }
+      .coffee::after {
+        clip-path: polygon(
+          7% 13%,
+          15% 13%,
+          17% 2%,
+          83% 2%,
+          85% 13%,
+          93% 13%,
+          100% 28%,
+          91% 28%,
+          80% 100%,
+          20% 100%,
+          9% 28%,
+          0 28%
+        );
+      }
+
+      .search {
+        position: relative;
+      }
+      .search::before {
+        content: '';
+        position: absolute;
+        z-index: 1;
+        top: 14px;
+        left: 14px;
+        width: 11px;
+        height: 11px;
+        border: 2px solid var(--muted);
+        border-radius: 50%;
+        pointer-events: none;
+      }
+      .search::after {
+        content: '';
+        position: absolute;
+        z-index: 1;
+        top: 28px;
+        left: 26px;
+        width: 7px;
+        border-top: 2px solid var(--muted);
+        transform: rotate(45deg);
+        pointer-events: none;
+      }
+      .search input {
+        min-height: 48px;
+        width: 100%;
+        padding: 8px 12px 8px 40px;
+        border: 1px solid var(--control);
+        background: var(--card);
+        color: var(--ink);
+      }
+      .search input::placeholder {
+        color: var(--muted);
+        opacity: 1;
+      }
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .filters button {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 15px;
+        border: 1px solid var(--control);
+        background: var(--card);
+        font-size: 0.875rem;
+        font-weight: 700;
+      }
+      .filters [aria-pressed='true'] {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+      .results {
+        color: var(--muted);
+        font-size: 0.875rem;
+        margin-block: 12px 8px;
+      }
+      .app-nav {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(44px, 1fr));
+        border-top: 1px solid var(--rule);
+      }
+      .app-nav a,
+      .app-nav button {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        min-height: 53px;
+        gap: 4px;
+        color: var(--muted);
+        border: 0;
+        background: none;
+        padding: 5px 0;
+        font-size: 0.875rem;
+      }
+      .app-nav [aria-current] {
+        color: var(--accent);
+        font-weight: 800;
+      }
+      .app-nav a:hover {
+        text-decoration: underline;
+      }
+      .tab-icon {
+        position: relative;
+        display: inline-block;
+        width: 17px;
+        height: 17px;
+      }
+      .tab-icon::before,
+      .tab-icon::after {
+        position: absolute;
+        content: '';
+      }
+      .tab-icon.home::before {
+        width: 10px;
+        height: 10px;
+        left: 3px;
+        top: 1px;
+        border-top: 1.5px solid;
+        border-left: 1.5px solid;
+        transform: rotate(45deg);
+      }
+      .tab-icon.home::after {
+        inset: 7px 3px 1px;
+        border: 1.5px solid;
+        border-top: 0;
+      }
+      .tab-icon.reviews::before {
+        inset: 2px 1px;
+        border: 1.5px solid;
+        border-radius: 2px;
+      }
+      .tab-icon.reviews::after {
+        inset: 6px 5px;
+        border-block: 1.5px solid;
+      }
+      .tab-icon.ranking::before {
+        bottom: 1px;
+        left: 2px;
+        height: 7px;
+        width: 2px;
+        background: currentColor;
+        box-shadow:
+          5px -5px,
+          10px -2px;
+      }
+      .tab-icon.my::before {
+        inset: 1px 5px 8px;
+        border: 1.5px solid;
+        border-radius: 50%;
+      }
+      .tab-icon.my::after {
+        inset: 10px 2px 1px;
+        border: 1.5px solid;
+        border-radius: 7px 7px 2px 2px;
+      }
+
+      @container (min-width: 600px) {
+        .device.reviews .reviews {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 1143px) {
+        .scroll-hint {
+          display: block;
+          margin-top: 10px;
+          font-size: 0.875rem;
+        }
+      }
+      @media (max-width: 690px) {
+        .guide {
+          grid-template-columns: 1fr;
+          padding-inline: 16px;
+        }
+        .comparison h2 {
+          padding-inline: 16px;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        a:active,
+        .filters button:active {
+          transform: translateY(1px);
+        }
+        .device {
+          animation: enter 220ms ease-out both;
+        }
+        @keyframes enter {
+          from {
+            opacity: 0.75;
+          }
+          to {
+            opacity: 1;
+          }
+        }
+      }
+      :root {
+        --body-font: 'Pretendard Variable', system-ui, sans-serif;
+        --headline: 3rem;
+        --metric: 2.4rem;
+        --max-content: 672px;
+        --gutter: 16px;
+        --rule: #c8c8c8;
+        --control: #777;
+        --star-empty: #a0a0a0;
+        --on-accent: #fff;
+      }
+
+      .brand {
+        min-height: 52px;
+        font-size: 1.125rem;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        border-bottom: 2px solid var(--ink);
+      }
+      .brand span {
+        width: 15px;
+        height: 15px;
+        background:
+          linear-gradient(
+            90deg,
+            transparent 44%,
+            var(--bg) 44% 56%,
+            transparent 56%
+          ),
+          linear-gradient(transparent 44%, var(--bg) 44% 56%, transparent 56%),
+          var(--accent);
+      }
+      .hero {
+        gap: 14px;
+      }
+      .new-review {
+        box-shadow: 3px 3px 0 #151515;
+      }
+      .stats {
+        margin-block: 22px 14px;
+        border: 1px solid var(--ink);
+        background: var(--card);
+      }
+      .stats div {
+        padding: 12px 8px 10px 9px;
+      }
+      .stats div + div {
+        border-left: 1px solid var(--ink);
+      }
+      .stats div:first-child dd {
+        color: var(--accent);
+      }
+      .section-title h3 {
+        font-weight: 800;
+        letter-spacing: -0.04em;
+      }
+      .home .reviews,
+      .reviews .reviews {
+        gap: 8px;
+      }
+      .review {
+        grid-template-columns: 62px minmax(0, 1fr);
+        align-items: start;
+        padding: 9px;
+        border: 1px solid var(--rule);
+      }
+      .review h4 {
+        font-weight: 800;
+        letter-spacing: -0.025em;
+      }
+      .category {
+        margin-bottom: 3px;
+        padding: 2px 5px;
+        border: 1px solid var(--rule);
+        color: var(--muted);
+      }
+      .photo {
+        height: 68px;
+        --light: #fafafa;
+      }
+      .meiji {
+        --photo-bg: linear-gradient(135deg, #dedede, #878787);
+        --band: #343434;
+        --pack: #c0c0c0;
+      }
+      .sangha {
+        --photo-bg: linear-gradient(160deg, #e9e9e9, #a0a0a0);
+        --band: #888;
+        --pack: #b2b2b2;
+      }
+      .hokkaido {
+        --photo-bg: linear-gradient(130deg, #b0b0b0, #646464);
+        --band: #1b1b1b;
+        --pack: #c6c6c6;
+      }
+      .coffee {
+        --photo-bg: linear-gradient(150deg, #d9d9d9, #6d6d6d);
+        --band: #4b4b4b;
+        --pack: #bbb;
+      }
+      .list-header {
+        display: grid;
+        gap: 14px;
+      }
+      .list-header h3 {
+        font-size: 2.625rem;
+      }
+      .search input {
+        border-radius: 0;
+      }
+      .filters button {
+        border-radius: 2px;
+      }
+      .app-nav {
+        border-color: var(--ink);
+        background: var(--card);
+      }
+      .app-nav [aria-current] {
+        background: #e8edff;
+        box-shadow: inset 0 3px var(--accent);
+      }
+
+      @container (min-width: 600px) {
+        .brand,
+        .app-content {
+          --gutter: 20px;
+        }
+        .hero {
+          grid-template-columns: 1fr auto;
+          align-items: center;
+        }
+        .hero h3 {
+          font-size: 4.25rem;
+        }
+        .stats {
+          --metric: 3.5rem;
+        }
+        .stats div {
+          padding-left: 16px;
+        }
+        .home .review {
+          grid-template-columns: 70px minmax(0, 1fr);
+        }
+        .home .photo {
+          height: 75px;
+        }
+        .list-header {
+          grid-template-columns: 1fr minmax(250px, 46%);
+          align-items: center;
+        }
+        .device.reviews .review {
+          padding: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="guide">
+      <div>
+        <a class="back" href="index.html"
+          ><span aria-hidden="true">←</span> 시안 비교</a
+        >
+        <h1>B. 모노톤과 코발트</h1>
+        <p>
+          흑백의 각진 그리드에 코발트 블루로 선택 상태와 주요 버튼을 표시하는
+          기록장.
+        </p>
+        <p class="scroll-hint">가로로 밀어 펼친 화면을 볼 수 있어요.</p>
+      </div>
+
+      <table class="tokens">
+        <caption>
+          서체와 색상
+        </caption>
+        <tbody>
+          <tr>
+            <th scope="row">제목 서체</th>
+            <td colspan="3">Pretendard Variable</td>
+          </tr>
+          <tr>
+            <th scope="row">본문 서체</th>
+            <td colspan="3">Pretendard Variable</td>
+          </tr>
+          <tr>
+            <th scope="row">배경</th>
+            <td>
+              <span
+                class="swatch"
+                style="--sample: var(--bg)"
+                aria-hidden="true"
+              ></span
+              ><code>#F5F5F5</code>
+            </td>
+            <th scope="row">카드</th>
+            <td>
+              <span
+                class="swatch"
+                style="--sample: var(--card)"
+                aria-hidden="true"
+              ></span
+              ><code>#FFFFFF</code>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">기본 글자</th>
+            <td>
+              <span
+                class="swatch"
+                style="--sample: var(--ink)"
+                aria-hidden="true"
+              ></span
+              ><code>#151515</code>
+            </td>
+            <th scope="row">보조 글자</th>
+            <td>
+              <span
+                class="swatch"
+                style="--sample: var(--muted)"
+                aria-hidden="true"
+              ></span
+              ><code>#565656</code>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">포인트</th>
+            <td>
+              <span
+                class="swatch"
+                style="--sample: var(--accent)"
+                aria-hidden="true"
+              ></span
+              ><code>#2047D4</code>
+            </td>
+            <th scope="row">별점</th>
+            <td>
+              <span
+                class="swatch"
+                style="--sample: var(--star)"
+                aria-hidden="true"
+              ></span
+              ><code>#242424</code>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">보조 글자 대비</th>
+            <td colspan="3">배경 6.73:1 · 카드 7.34:1</td>
+          </tr>
+        </tbody>
+      </table>
+    </header>
+    <main>
+      <section class="comparison" aria-labelledby="home-label">
+        <h2 id="home-label">홈</h2>
+        <div
+          class="viewport"
+          role="region"
+          tabindex="0"
+          aria-label="홈 접은 화면과 펼친 화면 비교"
+        >
+          <div class="variants">
+            <div class="variant">
+              <p class="size" id="home-360-size">접은 화면<span>360px</span></p>
+              <article
+                class="device home"
+                id="home-360"
+                aria-labelledby="home-label home-360-size"
+              >
+                <div class="brand">
+                  <span aria-hidden="true"></span>Tasty Log
+                </div>
+                <div class="app-content">
+                  <header class="hero">
+                    <h3>평가 현황</h3>
+                    <button class="new-review" type="button" disabled>
+                      <span aria-hidden="true">＋</span> 새 평가
+                    </button>
+                  </header>
+                  <dl class="stats">
+                    <div>
+                      <dt>누적 평가</dt>
+                      <dd>24</dd>
+                    </div>
+                    <div>
+                      <dt>평균 평점</dt>
+                      <dd>4.2</dd>
+                    </div>
+                    <div>
+                      <dt>구매 국가</dt>
+                      <dd>3</dd>
+                    </div>
+                  </dl>
+                  <div class="section-title">
+                    <h3>최근 평가</h3>
+                    <a href="#reviews-360"
+                      >전체 보기 <span aria-hidden="true">↓</span></a
+                    >
+                  </div>
+                  <ul class="reviews">
+                    <li class="review" data-category="우유">
+                      <div class="photo meiji" aria-hidden="true"></div>
+                      <div class="review-copy">
+                        <span class="category">우유</span>
+                        <h4>메이지 오이시이 우유</h4>
+                        <p class="rating">
+                          <span class="stars" aria-hidden="true"
+                            >★★★★★<span style="--fill: 90%">★★★★★</span></span
+                          >
+                          <span class="sr-only">평점</span><strong>4.5</strong
+                          ><span class="sr-only">점, 5점 만점</span>
+                        </p>
+                        <p class="meta">
+                          <span><span aria-hidden="true">🇯🇵</span> 일본</span
+                          ><time datetime="2026-12-06">2026. 12. 06</time>
+                        </p>
+                        <p class="memo">
+                          첫 모금은 부드럽고 끝에 은은한 단맛이 남는다. 차갑게
+                          마셨을 때 고소함이 특히 또렷했다.
+                        </p>
+                      </div>
+                    </li>
+
+                    <li class="review" data-category="우유">
+                      <div class="photo sangha" aria-hidden="true"></div>
+                      <div class="review-copy">
+                        <span class="category">우유</span>
+                        <h4>상하목장 유기농 우유</h4>
+                        <p class="rating">
+                          <span class="stars" aria-hidden="true"
+                            >★★★★★<span style="--fill: 80%">★★★★★</span></span
+                          >
+                          <span class="sr-only">평점</span><strong>4.0</strong
+                          ><span class="sr-only">점, 5점 만점</span>
+                        </p>
+                        <p class="meta">
+                          <span><span aria-hidden="true">🇰🇷</span> 한국</span
+                          ><time datetime="2026-12-03">2026. 12. 03</time>
+                        </p>
+                        <p class="memo">
+                          입안에 남는 고소함이 좋다. 구운 식빵과 먹으니 담백한
+                          뒷맛이 더 잘 느껴졌다.
+                        </p>
+                      </div>
+                    </li>
+
+                    <li class="review" data-category="우유">
+                      <div class="photo hokkaido" aria-hidden="true"></div>
+                      <div class="review-copy">
+                        <span class="category">우유</span>
+                        <h4>홋카이도 도카치 우유</h4>
+                        <p class="rating">
+                          <span class="stars" aria-hidden="true"
+                            >★★★★★<span style="--fill: 100%">★★★★★</span></span
+                          >
+                          <span class="sr-only">평점</span><strong>5.0</strong
+                          ><span class="sr-only">점, 5점 만점</span>
+                        </p>
+                        <p class="meta">
+                          <span><span aria-hidden="true">🇯🇵</span> 일본</span
+                          ><time datetime="2026-11-28">2026. 11. 28</time>
+                        </p>
+                        <p class="memo">
+                          질감이 진하고 크리미하다. 온도가 조금 올라가니 단맛이
+                          살아나서 천천히 마시기 좋았다.
+                        </p>
+                      </div>
+                    </li>
+                  </ul>
+                </div>
+                <nav class="app-nav" aria-label="주요 메뉴 · 360픽셀">
+                  <a href="#home-360" aria-current="page"
+                    ><span class="tab-icon home" aria-hidden="true"></span>홈</a
+                  ><a href="#reviews-360"
+                    ><span class="tab-icon reviews" aria-hidden="true"></span
+                    >평가</a
+                  ><button type="button" disabled>
+                    <span class="tab-icon ranking" aria-hidden="true"></span
+                    >랭킹</button
+                  ><button type="button" disabled>
+                    <span class="tab-icon my" aria-hidden="true"></span>마이
+                  </button>
+                </nav>
+              </article>
+            </div>
+
+            <div class="variant">
+              <p class="size" id="home-720-size">펼친 화면<span>720px</span></p>
+              <article
+                class="device home"
+                id="home-720"
+                aria-labelledby="home-label home-720-size"
+              >
+                <div class="brand">
+                  <span aria-hidden="true"></span>Tasty Log
+                </div>
+                <div class="app-content">
+                  <header class="hero">
+                    <h3>평가 현황</h3>
+                    <button class="new-review" type="button" disabled>
+                      <span aria-hidden="true">＋</span> 새 평가
+                    </button>
+                  </header>
+                  <dl class="stats">
+                    <div>
+                      <dt>누적 평가</dt>
+                      <dd>24</dd>
+                    </div>
+                    <div>
+                      <dt>평균 평점</dt>
+                      <dd>4.2</dd>
+                    </div>
+                    <div>
+                      <dt>구매 국가</dt>
+                      <dd>3</dd>
+                    </div>
+                  </dl>
+                  <div class="section-title">
+                    <h3>최근 평가</h3>
+                    <a href="#reviews-720"
+                      >전체 보기 <span aria-hidden="true">↓</span></a
+                    >
+                  </div>
+                  <ul class="reviews">
+                    <li class="review" data-category="우유">
+                      <div class="photo meiji" aria-hidden="true"></div>
+                      <div class="review-copy">
+                        <span class="category">우유</span>
+                        <h4>메이지 오이시이 우유</h4>
+                        <p class="rating">
+                          <span class="stars" aria-hidden="true"
+                            >★★★★★<span style="--fill: 90%">★★★★★</span></span
+                          >
+                          <span class="sr-only">평점</span><strong>4.5</strong
+                          ><span class="sr-only">점, 5점 만점</span>
+                        </p>
+                        <p class="meta">
+                          <span><span aria-hidden="true">🇯🇵</span> 일본</span
+                          ><time datetime="2026-12-06">2026. 12. 06</time>
+                        </p>
+                        <p class="memo">
+                          첫 모금은 부드럽고 끝에 은은한 단맛이 남는다. 차갑게
+                          마셨을 때 고소함이 특히 또렷했다.
+                        </p>
+                      </div>
+                    </li>
+
+                    <li class="review" data-category="우유">
+                      <div class="photo sangha" aria-hidden="true"></div>
+                      <div class="review-copy">
+                        <span class="category">우유</span>
+                        <h4>상하목장 유기농 우유</h4>
+                        <p class="rating">
+                          <span class="stars" aria-hidden="true"
+                            >★★★★★<span style="--fill: 80%">★★★★★</span></span
+                          >
+                          <span class="sr-only">평점</span><strong>4.0</strong
+                          ><span class="sr-only">점, 5점 만점</span>
+                        </p>
+                        <p class="meta">
+                          <span><span aria-hidden="true">🇰🇷</span> 한국</span
+                          ><time datetime="2026-12-03">2026. 12. 03</time>
+                        </p>
+                        <p class="memo">
+                          입안에 남는 고소함이 좋다. 구운 식빵과 먹으니 담백한
+                          뒷맛이 더 잘 느껴졌다.
+                        </p>
+                      </div>
+                    </li>
+
+                    <li class="review" data-category="우유">
+                      <div class="photo hokkaido" aria-hidden="true"></div>
+                      <div class="review-copy">
+                        <span class="category">우유</span>
+                        <h4>홋카이도 도카치 우유</h4>
+                        <p class="rating">
+                          <span class="stars" aria-hidden="true"
+                            >★★★★★<span style="--fill: 100%">★★★★★</span></span
+                          >
+                          <span class="sr-only">평점</span><strong>5.0</strong
+                          ><span class="sr-only">점, 5점 만점</span>
+                        </p>
+                        <p class="meta">
+                          <span><span aria-hidden="true">🇯🇵</span> 일본</span
+                          ><time datetime="2026-11-28">2026. 11. 28</time>
+                        </p>
+                        <p class="memo">
+                          질감이 진하고 크리미하다. 온도가 조금 올라가니 단맛이
+                          살아나서 천천히 마시기 좋았다.
+                        </p>
+                      </div>
+                    </li>
+                  </ul>
+                </div>
+                <nav class="app-nav" aria-label="주요 메뉴 · 720픽셀">
+                  <a href="#home-720" aria-current="page"
+                    ><span class="tab-icon home" aria-hidden="true"></span>홈</a
+                  ><a href="#reviews-720"
+                    ><span class="tab-icon reviews" aria-hidden="true"></span
+                    >평가</a
+                  ><button type="button" disabled>
+                    <span class="tab-icon ranking" aria-hidden="true"></span
+                    >랭킹</button
+                  ><button type="button" disabled>
+                    <span class="tab-icon my" aria-hidden="true"></span>마이
+                  </button>
+                </nav>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="comparison" aria-labelledby="reviews-label">
+        <h2 id="reviews-label">평가 목록</h2>
+        <div
+          class="viewport"
+          role="region"
+          tabindex="0"
+          aria-label="평가 목록 접은 화면과 펼친 화면 비교"
+        >
+          <div class="variants">
+            <div class="variant">
+              <p class="size" id="reviews-360-size">
+                접은 화면<span>360px</span>
+              </p>
+              <article
+                class="device reviews"
+                id="reviews-360"
+                aria-labelledby="reviews-label reviews-360-size"
+              >
+                <div class="brand">
+                  <span aria-hidden="true"></span>Tasty Log
+                </div>
+                <div class="app-content">
+                  <header class="list-header">
+                    <h3>평가 목록</h3>
+                    <div class="search">
+                      <label class="sr-only" for="search-360"
+                        >제품명 검색</label
+                      >
+                      <input
+                        id="search-360"
+                        type="search"
+                        placeholder="제품명 검색"
+                      />
+                    </div>
+                  </header>
+                  <div class="filters" role="group" aria-label="카테고리 필터">
+                    <button type="button" aria-pressed="true">전체</button>
+                    <button type="button" aria-pressed="false">우유</button>
+                    <button type="button" aria-pressed="false">커피</button>
+                  </div>
+                  <p class="results" role="status">4개 표시</p>
+                  <ul class="reviews">
+                    <li class="review" data-category="우유">
+                      <div class="photo meiji" aria-hidden="true"></div>
+                      <div class="review-copy">
+                        <span class="category">우유</span>
+                        <h4>메이지 오이시이 우유</h4>
+                        <p class="rating">
+                          <span class="stars" aria-hidden="true"
+                            >★★★★★<span style="--fill: 90%">★★★★★</span></span
+                          >
+                          <span class="sr-only">평점</span><strong>4.5</strong
+                          ><span class="sr-only">점, 5점 만점</span>
+                        </p>
+                        <p class="meta">
+                          <span><span aria-hidden="true">🇯🇵</span> 일본</span
+                          ><time datetime="2026-12-06">2026. 12. 06</time>
+                        </p>
+                        <p class="memo">
+                          첫 모금은 부드럽고 끝에 은은한 단맛이 남는다. 차갑게
+                          마셨을 때 고소함이 특히 또렷했다.
+                        </p>
+                      </div>
+                    </li>
+
+                    <li class="review" data-category="우유">
+                      <div class="photo sangha" aria-hidden="true"></div>
+                      <div class="review-copy">
+                        <span class="category">우유</span>
+                        <h4>상하목장 유기농 우유</h4>
+                        <p class="rating">
+                          <span class="stars" aria-hidden="true"
+                            >★★★★★<span style="--fill: 80%">★★★★★</span></span
+                          >
+                          <span class="sr-only">평점</span><strong>4.0</strong
+                          ><span class="sr-only">점, 5점 만점</span>
+                        </p>
+                        <p class="meta">
+                          <span><span aria-hidden="true">🇰🇷</span> 한국</span
+                          ><time datetime="2026-12-03">2026. 12. 03</time>
+                        </p>
+                        <p class="memo">
+                          입안에 남는 고소함이 좋다. 구운 식빵과 먹으니 담백한
+                          뒷맛이 더 잘 느껴졌다.
+                        </p>
+                      </div>
+                    </li>
+
+                    <li class="review" data-category="우유">
+                      <div class="photo hokkaido" aria-hidden="true"></div>
+                      <div class="review-copy">
+                        <span class="category">우유</span>
+                        <h4>홋카이도 도카치 우유</h4>
+                        <p class="rating">
+                          <span class="stars" aria-hidden="true"
+                            >★★★★★<span style="--fill: 100%">★★★★★</span></span
+                          >
+                          <span class="sr-only">평점</span><strong>5.0</strong
+                          ><span class="sr-only">점, 5점 만점</span>
+                        </p>
+                        <p class="meta">
+                          <span><span aria-hidden="true">🇯🇵</span> 일본</span
+                          ><time datetime="2026-11-28">2026. 11. 28</time>
+                        </p>
+                        <p class="memo">
+                          질감이 진하고 크리미하다. 온도가 조금 올라가니 단맛이
+                          살아나서 천천히 마시기 좋았다.
+                        </p>
+                      </div>
+                    </li>
+
+                    <li class="review" data-category="커피">
+                      <div class="photo coffee" aria-hidden="true"></div>
+                      <div class="review-copy">
+                        <span class="category">커피</span>
+                        <h4>바리스타룰스 플랫화이트</h4>
+                        <p class="rating">
+                          <span class="stars" aria-hidden="true"
+                            >★★★★★<span style="--fill: 70%">★★★★★</span></span
+                          >
+                          <span class="sr-only">평점</span><strong>3.5</strong
+                          ><span class="sr-only">점, 5점 만점</span>
+                        </p>
+                        <p class="meta">
+                          <span><span aria-hidden="true">🇰🇷</span> 한국</span
+                          ><time datetime="2026-11-24">2026. 11. 24</time>
+                        </p>
+                        <p class="memo">
+                          우유의 단맛 뒤로 구운 원두 향이 올라온다. 얼음 없이
+                          마실 때 맛의 균형이 좋았다.
+                        </p>
+                      </div>
+                    </li>
+                  </ul>
+                </div>
+                <nav class="app-nav" aria-label="주요 메뉴 · 360픽셀">
+                  <a href="#home-360"
+                    ><span class="tab-icon home" aria-hidden="true"></span>홈</a
+                  ><a href="#reviews-360" aria-current="page"
+                    ><span class="tab-icon reviews" aria-hidden="true"></span
+                    >평가</a
+                  ><button type="button" disabled>
+                    <span class="tab-icon ranking" aria-hidden="true"></span
+                    >랭킹</button
+                  ><button type="button" disabled>
+                    <span class="tab-icon my" aria-hidden="true"></span>마이
+                  </button>
+                </nav>
+              </article>
+            </div>
+
+            <div class="variant">
+              <p class="size" id="reviews-720-size">
+                펼친 화면<span>720px</span>
+              </p>
+              <article
+                class="device reviews"
+                id="reviews-720"
+                aria-labelledby="reviews-label reviews-720-size"
+              >
+                <div class="brand">
+                  <span aria-hidden="true"></span>Tasty Log
+                </div>
+                <div class="app-content">
+                  <header class="list-header">
+                    <h3>평가 목록</h3>
+                    <div class="search">
+                      <label class="sr-only" for="search-720"
+                        >제품명 검색</label
+                      >
+                      <input
+                        id="search-720"
+                        type="search"
+                        placeholder="제품명 검색"
+                      />
+                    </div>
+                  </header>
+                  <div class="filters" role="group" aria-label="카테고리 필터">
+                    <button type="button" aria-pressed="true">전체</button>
+                    <button type="button" aria-pressed="false">우유</button>
+                    <button type="button" aria-pressed="false">커피</button>
+                  </div>
+                  <p class="results" role="status">4개 표시</p>
+                  <ul class="reviews">
+                    <li class="review" data-category="우유">
+                      <div class="photo meiji" aria-hidden="true"></div>
+                      <div class="review-copy">
+                        <span class="category">우유</span>
+                        <h4>메이지 오이시이 우유</h4>
+                        <p class="rating">
+                          <span class="stars" aria-hidden="true"
+                            >★★★★★<span style="--fill: 90%">★★★★★</span></span
+                          >
+                          <span class="sr-only">평점</span><strong>4.5</strong
+                          ><span class="sr-only">점, 5점 만점</span>
+                        </p>
+                        <p class="meta">
+                          <span><span aria-hidden="true">🇯🇵</span> 일본</span
+                          ><time datetime="2026-12-06">2026. 12. 06</time>
+                        </p>
+                        <p class="memo">
+                          첫 모금은 부드럽고 끝에 은은한 단맛이 남는다. 차갑게
+                          마셨을 때 고소함이 특히 또렷했다.
+                        </p>
+                      </div>
+                    </li>
+
+                    <li class="review" data-category="우유">
+                      <div class="photo sangha" aria-hidden="true"></div>
+                      <div class="review-copy">
+                        <span class="category">우유</span>
+                        <h4>상하목장 유기농 우유</h4>
+                        <p class="rating">
+                          <span class="stars" aria-hidden="true"
+                            >★★★★★<span style="--fill: 80%">★★★★★</span></span
+                          >
+                          <span class="sr-only">평점</span><strong>4.0</strong
+                          ><span class="sr-only">점, 5점 만점</span>
+                        </p>
+                        <p class="meta">
+                          <span><span aria-hidden="true">🇰🇷</span> 한국</span
+                          ><time datetime="2026-12-03">2026. 12. 03</time>
+                        </p>
+                        <p class="memo">
+                          입안에 남는 고소함이 좋다. 구운 식빵과 먹으니 담백한
+                          뒷맛이 더 잘 느껴졌다.
+                        </p>
+                      </div>
+                    </li>
+
+                    <li class="review" data-category="우유">
+                      <div class="photo hokkaido" aria-hidden="true"></div>
+                      <div class="review-copy">
+                        <span class="category">우유</span>
+                        <h4>홋카이도 도카치 우유</h4>
+                        <p class="rating">
+                          <span class="stars" aria-hidden="true"
+                            >★★★★★<span style="--fill: 100%">★★★★★</span></span
+                          >
+                          <span class="sr-only">평점</span><strong>5.0</strong
+                          ><span class="sr-only">점, 5점 만점</span>
+                        </p>
+                        <p class="meta">
+                          <span><span aria-hidden="true">🇯🇵</span> 일본</span
+                          ><time datetime="2026-11-28">2026. 11. 28</time>
+                        </p>
+                        <p class="memo">
+                          질감이 진하고 크리미하다. 온도가 조금 올라가니 단맛이
+                          살아나서 천천히 마시기 좋았다.
+                        </p>
+                      </div>
+                    </li>
+
+                    <li class="review" data-category="커피">
+                      <div class="photo coffee" aria-hidden="true"></div>
+                      <div class="review-copy">
+                        <span class="category">커피</span>
+                        <h4>바리스타룰스 플랫화이트</h4>
+                        <p class="rating">
+                          <span class="stars" aria-hidden="true"
+                            >★★★★★<span style="--fill: 70%">★★★★★</span></span
+                          >
+                          <span class="sr-only">평점</span><strong>3.5</strong
+                          ><span class="sr-only">점, 5점 만점</span>
+                        </p>
+                        <p class="meta">
+                          <span><span aria-hidden="true">🇰🇷</span> 한국</span
+                          ><time datetime="2026-11-24">2026. 11. 24</time>
+                        </p>
+                        <p class="memo">
+                          우유의 단맛 뒤로 구운 원두 향이 올라온다. 얼음 없이
+                          마실 때 맛의 균형이 좋았다.
+                        </p>
+                      </div>
+                    </li>
+                  </ul>
+                </div>
+                <nav class="app-nav" aria-label="주요 메뉴 · 720픽셀">
+                  <a href="#home-720"
+                    ><span class="tab-icon home" aria-hidden="true"></span>홈</a
+                  ><a href="#reviews-720" aria-current="page"
+                    ><span class="tab-icon reviews" aria-hidden="true"></span
+                    >평가</a
+                  ><button type="button" disabled>
+                    <span class="tab-icon ranking" aria-hidden="true"></span
+                    >랭킹</button
+                  ><button type="button" disabled>
+                    <span class="tab-icon my" aria-hidden="true"></span>마이
+                  </button>
+                </nav>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script>
+      for (const panel of document.querySelectorAll('.device.reviews')) {
+        const search = panel.querySelector('input');
+        const chips = panel.querySelectorAll('.filters button');
+        const cards = panel.querySelectorAll('.review');
+        const results = panel.querySelector('.results');
+
+        function filter() {
+          const category = panel
+            .querySelector('[aria-pressed="true"]')
+            .textContent.trim();
+          const query = search.value.trim().toLowerCase();
+          let count = 0;
+          for (const card of cards) {
+            const matchesCategory =
+              category === '전체' || card.dataset.category === category;
+            const matchesQuery = card
+              .querySelector('h4')
+              .textContent.toLowerCase()
+              .includes(query);
+            card.hidden = !matchesCategory || !matchesQuery;
+            count += Number(!card.hidden);
+          }
+          results.textContent = count
+            ? `${count}개 표시`
+            : '검색 조건에 맞는 평가가 없어요.';
+        }
+
+        search.addEventListener('input', filter);
+        for (const chip of chips) {
+          chip.addEventListener('click', () => {
+            panel
+              .querySelector('[aria-pressed="true"]')
+              .setAttribute('aria-pressed', 'false');
+            chip.setAttribute('aria-pressed', 'true');
+            filter();
+          });
+        }
+      }
+    </script>
+  </body>
+</html>
