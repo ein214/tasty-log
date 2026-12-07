@@ -8,7 +8,7 @@ describe('loadEnv', () => {
       NODE_ENV: 'development',
       PORT: 4000,
       DATABASE_URL: 'postgres://u:p@localhost:5432/db',
-      DATABASE_SSL: false,
+      DATABASE_SSL: undefined,
       WEB_ORIGIN: 'http://localhost:3000',
       TRUST_PROXY: 'loopback',
       RATE_LIMIT_PER_MINUTE: 30,
@@ -25,24 +25,51 @@ describe('loadEnv', () => {
     });
   });
 
-  it('운영 환경에서는 카카오 키가 모두 필요하다', () => {
-    const base = {
+  describe('운영 환경', () => {
+    const valid = {
       NODE_ENV: 'production',
       DATABASE_URL: 'postgres://u:p@localhost:5432/db',
-    };
-    expect(() => loadEnv({ ...base, KAKAO_REST_API_KEY: 'rest' })).toThrow(
-      /KAKAO_CLIENT_SECRET[\s\S]*KAKAO_ADMIN_KEY/,
-    );
-    const kakao = {
+      DATABASE_SSL: 'true',
+      WEB_ORIGIN: 'https://tastylog.example',
+      KAKAO_REDIRECT_URI: 'https://tastylog.example/api/v1/auth/kakao/callback',
       KAKAO_REST_API_KEY: 'rest',
       KAKAO_CLIENT_SECRET: 'secret',
       KAKAO_ADMIN_KEY: 'admin',
+      STORAGE_DRIVER: 's3',
+      S3_BUCKET: 'photos',
     };
-    expect(() => loadEnv({ ...base, ...kakao })).toThrow(/STORAGE_DRIVER/);
-    expect(
-      loadEnv({ ...base, ...kakao, STORAGE_DRIVER: 's3', S3_BUCKET: 'photos' })
-        .KAKAO_ADMIN_KEY,
-    ).toBe('admin');
+
+    it('필수 값이 모두 있으면 통과한다', () => {
+      const env = loadEnv(valid);
+      expect(env.DATABASE_SSL).toBe(true);
+      expect(env.KAKAO_ADMIN_KEY).toBe('admin');
+    });
+
+    it('DATABASE_SSL=false는 명시하면 허용한다', () => {
+      expect(loadEnv({ ...valid, DATABASE_SSL: 'false' }).DATABASE_SSL).toBe(
+        false,
+      );
+    });
+
+    it.each([
+      'DATABASE_SSL',
+      'WEB_ORIGIN',
+      'KAKAO_REDIRECT_URI',
+      'KAKAO_REST_API_KEY',
+      'KAKAO_CLIENT_SECRET',
+      'KAKAO_ADMIN_KEY',
+      'STORAGE_DRIVER',
+      'S3_BUCKET',
+    ] as const)('%s가 없으면 실패한다', (key) => {
+      const { [key]: _omitted, ...rest } = valid;
+      expect(() => loadEnv(rest)).toThrow(new RegExp(key));
+    });
+
+    it('웹 주소와 카카오 Redirect URI는 https여야 한다', () => {
+      expect(() =>
+        loadEnv({ ...valid, WEB_ORIGIN: 'http://tastylog.example' }),
+      ).toThrow(/WEB_ORIGIN/);
+    });
   });
 
   it('S3 저장소는 버킷이 필요하다', () => {

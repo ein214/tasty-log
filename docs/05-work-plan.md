@@ -3,7 +3,7 @@
 > 기준: PRD §16(테스트 전략), §17(개발 우선순위), §20(DoD)
 > 각 작업은 "작업 → 검증(typecheck·lint·test) → 커밋" 단위로 진행한다. 체크 표시는 검증까지 끝난 항목만 한다.
 
-**다음 할 일**: R3.1 Neon 프로젝트 생성(사용자) → 원격 DB에 마이그레이션 실행 확인
+**다음 할 일**: R4.2 Render 서비스 생성(사용자) → API 배포 (아래 "R4.2 사용자 할 일")
 
 ## 재시작 로드맵 (2026-12-07~)
 
@@ -16,7 +16,7 @@
 | R2   | GitHub 원격(`ein214/tasty-log`, public), CI 실제 실행, `main` 브랜치 보호, Secret scanning·Push protection | CI 성공(2026-11-26 푸시)                        | 완료 2026-12-07 |
 | R3.1 | **(사용자)** Neon 프로젝트 생성 → 로컬에서 원격 DB로 마이그레이션 실행                                     | 마이그레이션 up, `/health` DB 확인              |                 |
 | R3.2 | **(사용자)** R2 버킷·API 토큰 생성 → 로컬 API를 R2에 붙여 업로드·조회·삭제                                 | 수동 확인, 버킷 비공개 확인                     |                 |
-| R4.1 | API 운영 빌드·시작 명령, 배포 시 마이그레이션, 운영 환경변수 목록(R-20)                                    | 운영 모드 로컬 실행, 환경변수 누락 시 시작 실패 |                 |
+| R4.1 | API 운영 빌드·시작 명령, 배포 시 마이그레이션, 운영 환경변수 목록(R-20)                                    | 운영 모드 로컬 실행, 환경변수 누락 시 시작 실패 | 완료 2026-12-07 |
 | R4.2 | **(사용자)** Render 서비스 생성 → API 배포                                                                 | 운영 `/health` 200, Swagger 비노출              |                 |
 | R5.1 | **(사용자)** Vercel 프로젝트 → 웹 배포, `/api` rewrite 대상·`TRUST_PROXY` 결정                             | 웹 → API 프록시 응답, D-기록                    |                 |
 | R5.2 | **(사용자)** 카카오 앱 등록·운영 Redirect URI → 실제 로그인·로그아웃·탈퇴                                  | 수동 확인                                       |                 |
@@ -259,3 +259,25 @@ Phase 3은 보류, Phase 4는 삭제, Phase 5는 R4~R8·R9.e로 대체되었다.
 | 업로드         | 실제 디코딩 형식 판별, 10MB·4천만 픽셀 한도, 메타데이터 제거, 서버가 정한 키, `nosniff`·`private` 캐시                                                                                                                 |
 | 이번에 고친 것 | ① 평가 작성·사진 업로드 rate limit 추가(R-21) ② 상세 화면 `?photoFailed=`에 임의 문구를 넣어 보여줄 수 있던 문제(숫자만 허용) ③ 웹 응답에 클릭재킹 방지·nosniff·Referrer-Policy 헤더 ④ 업로드 요청의 파일 외 필드 차단 |
 | 남은 위험      | 운영 설정 누락(R-20), 사용자별 저장 용량 한도 없음(R-21), rate limit 메모리 저장(D-21), 실제 카카오·S3 연동 미검증                                                                                                     |
+
+## R4.1 API 운영 빌드·시작·마이그레이션 결과 (2026-12-07)
+
+| 항목         | 결과                                                                                                                                                                                     |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 실행 방식    | 멀티 스테이지 `apps/api/Dockerfile`(shared·api만 빌드, 런타임은 devDependencies 없음·`node` 사용자·`NODE_ENV=production`) + 루트 `.dockerignore`(`.env` 제외) + `render.yaml` — D-30     |
+| 마이그레이션 | Render pre-deploy command는 유료 전용 → `CMD`에서 `migration:run && exec node dist/main.js` — D-31                                                                                       |
+| 환경변수     | 운영에서 `DATABASE_SSL` 명시, `WEB_ORIGIN`·`KAKAO_REDIRECT_URI` https 검증 추가(R-20) + 단위 테스트. 목록은 README "배포"                                                                |
+| 로컬 검증    | 이미지 빌드 → 로컬 PostgreSQL 새 DB(`host.docker.internal:5434`) 대상 실행: 마이그레이션 3개 적용, `/api/v1/health` 200, `/api/docs`·`/api/docs-json` 404, PID 1이 node, sharp 로드 확인 |
+| 실패 확인    | `DATABASE_SSL`·`KAKAO_ADMIN_KEY` 누락 → 환경변수 검증 실패로 종료(exit 1), 없는 DB → 마이그레이션 실패로 서버 미기동(exit 1)                                                             |
+| 검사         | `npm run check`, `npm run test:e2e` 통과                                                                                                                                                 |
+| 미검증       | Render 실제 빌드(amd64)·배포, Neon TLS 연결, R2 업로드 — R4.2·R3에서 확인                                                                                                                |
+
+### R4.2 사용자 할 일 (Render 대시보드)
+
+1. R3.1(Neon)·R3.2(R2)가 끝나 DB 주소와 R2 키가 준비되어 있는지 확인한다.
+2. Render 가입 → GitHub 연결에서 `ein214/tasty-log` 저장소 접근만 허용한다.
+3. New → Blueprint → 저장소 선택 → `main`의 `render.yaml`을 읽어 `tastylog-api`(Docker, Free, Singapore)가 표시되는지 확인한다.
+4. `sync: false` 값을 입력한다(채팅에 붙여 넣지 않는다): `DATABASE_URL`(Neon pooler 주소), `WEB_ORIGIN`·`KAKAO_REDIRECT_URI`(Vercel 주소가 아직 없으면 `https://<예정 프로젝트명>.vercel.app` 형식으로 넣고 R5.1에서 고친다), `KAKAO_*` 3개(R5.2 전이면 임시 값, R5.2에서 교체), `S3_BUCKET`·`S3_ENDPOINT`·`AWS_ACCESS_KEY_ID`·`AWS_SECRET_ACCESS_KEY`(R2).
+5. Apply → 첫 배포 로그에서 마이그레이션 실행 후 `Nest application successfully started`가 나오는지 본다. 환경변수 검증 실패가 나오면 해당 변수를 고친 뒤 Manual Deploy.
+6. `https://<서비스>.onrender.com/api/v1/health` → `{"status":"ok","database":"up"}`, `/api/docs` → 404를 확인하고, 서비스 주소를 R5.1(Vercel rewrite 대상)용으로 기록한다.
+7. 확인 결과를 감독 세션에 알려 D-30·D-31 확정 여부를 승인한다.

@@ -1,0 +1,41 @@
+# Render Blueprint — API 배포 1단계 (D-13, D-30). 대시보드 New > Blueprint로 이 파일을 연결한다.
+# sync: false 값은 처음 만들 때 대시보드가 입력을 요구한다. 비밀 값은 이 파일에 쓰지 않는다.
+services:
+  - type: web
+    name: tastylog-api
+    runtime: docker
+    plan: free
+    # Neon 프로젝트와 같은 지역(싱가포르)에 둔다.
+    region: singapore
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    # main 병합 후 CI가 통과해야 배포한다(D-29).
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_SSL
+        value: 'true'
+      - key: STORAGE_DRIVER
+        value: s3
+      - key: S3_REGION
+        value: auto
+      - key: DATABASE_URL
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: KAKAO_REDIRECT_URI
+        sync: false
+      - key: KAKAO_REST_API_KEY
+        sync: false
+      - key: KAKAO_CLIENT_SECRET
+        sync: false
+      - key: KAKAO_ADMIN_KEY
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false

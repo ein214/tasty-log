@@ -14,11 +14,11 @@ const envSchema = z
       .default('development'),
     PORT: z.coerce.number().int().positive().default(4000),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-    /** 운영 환경에서 TLS 연결을 요구하는 관리형 PostgreSQL 대응 */
+    /** 관리형 PostgreSQL의 TLS 연결. 운영에서는 생략할 수 없다(실수로 평문 연결 방지). */
     DATABASE_SSL: z
       .enum(['true', 'false'])
-      .default('false')
-      .transform((value) => value === 'true'),
+      .optional()
+      .transform((value) => (value ? value === 'true' : undefined)),
     /** 웹 앱 origin. 로그인 후 리다이렉트 대상이자 상태 변경 요청의 허용 Origin (R-14) */
     WEB_ORIGIN: z.url().default('http://localhost:3000'),
     /**
@@ -65,6 +65,23 @@ const envSchema = z
         message:
           '운영 환경에서는 s3여야 해요 (컨테이너 디스크는 배포 때 지워짐).',
       });
+    }
+    if (env.DATABASE_SSL === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['DATABASE_SSL'],
+        message: '운영 환경에서는 true 또는 false로 정해야 해요.',
+      });
+    }
+    // 기본값(localhost)이 남으면 로그인 후 이동·Origin 검증·카카오 콜백이 모두 틀린 주소를 본다.
+    for (const key of ['WEB_ORIGIN', 'KAKAO_REDIRECT_URI'] as const) {
+      if (!env[key].startsWith('https://')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: '운영 환경에서는 https 주소여야 해요.',
+        });
+      }
     }
     for (const key of [
       'KAKAO_REST_API_KEY',

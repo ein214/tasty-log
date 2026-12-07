@@ -116,7 +116,32 @@ npm run db:migrate
 
 ## 배포
 
-Phase 5에서 확정합니다. 현재 기본안은 [docs/06-decisions.md D-13](docs/06-decisions.md)을 참고하세요 (웹 Vercel, API 관리형 Node 호스팅, 관리형 PostgreSQL, S3 호환 스토리지).
+1단계는 웹 Vercel, API Render 무료, DB Neon, 사진 Cloudflare R2입니다([D-13](docs/06-decisions.md)). API는 컨테이너 이미지 하나로 배포하고([D-30](docs/06-decisions.md)), 컨테이너가 시작할 때 마이그레이션을 먼저 실행해 실패하면 서버를 띄우지 않습니다([D-31](docs/06-decisions.md)). Render 설정은 [`render.yaml`](render.yaml)에 있습니다.
+
+```bash
+# 저장소 루트에서 운영 이미지 빌드·로컬 실행
+docker build -f apps/api/Dockerfile -t tastylog-api .
+docker run --rm --env-file <운영 형식 env 파일> -p 4000:4000 tastylog-api
+```
+
+운영 API 환경변수 (헬스 체크 경로 `/api/v1/health`, Swagger는 운영에서 꺼짐):
+
+| 변수                                                             | 예시 형식                                                  | 필수        | 비밀 | 비고                                          |
+| ---------------------------------------------------------------- | ---------------------------------------------------------- | ----------- | ---- | --------------------------------------------- |
+| `NODE_ENV`                                                       | `production`                                               | 이미지 고정 |      | Dockerfile `ENV`                              |
+| `PORT`                                                           | `10000`                                                    | Render 제공 |      | Render가 자동으로 넣는다                      |
+| `DATABASE_URL`                                                   | `postgres://<user>:<password>@<host>-pooler.<...>/<db>`    | 필수        | 비밀 | Neon pooler 엔드포인트                        |
+| `DATABASE_SSL`                                                   | `true`                                                     | 필수        |      | 운영에서 생략하면 기동 실패                   |
+| `WEB_ORIGIN`                                                     | `https://<프로젝트>.vercel.app`                            | 필수        |      | https만 허용                                  |
+| `KAKAO_REDIRECT_URI`                                             | `https://<프로젝트>.vercel.app/api/v1/auth/kakao/callback` | 필수        |      | https만 허용, Kakao Developers 등록 값과 같게 |
+| `KAKAO_REST_API_KEY` · `KAKAO_CLIENT_SECRET` · `KAKAO_ADMIN_KEY` | (카카오 콘솔 값)                                           | 필수        | 비밀 |                                               |
+| `STORAGE_DRIVER`                                                 | `s3`                                                       | 필수        |      | 운영에서 `local`이면 기동 실패                |
+| `S3_BUCKET`                                                      | `tastylog-photos`                                          | 필수        |      |                                               |
+| `S3_ENDPOINT`                                                    | `https://<account-id>.r2.cloudflarestorage.com`            | R2면 필수   |      |                                               |
+| `S3_REGION`                                                      | `auto`                                                     | 기본값      |      | R2는 `auto`                                   |
+| `AWS_ACCESS_KEY_ID` · `AWS_SECRET_ACCESS_KEY`                    | (R2 API 토큰)                                              | 필수        | 비밀 | 검증은 첫 업로드 때 드러난다                  |
+| `TRUST_PROXY`                                                    | R5.1에서 결정                                              | 기본값      |      | 기본 `loopback`의 위험은 D-30 참고            |
+| `RATE_LIMIT_PER_MINUTE`                                          | `30`                                                       | 기본값      |      |                                               |
 
 ## 진행 상황
 
