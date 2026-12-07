@@ -5,11 +5,9 @@
 
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
-# 웹 package.json도 복사해야 npm ci가 lockfile과 워크스페이스 목록을 맞춘다(웹 의존성은 설치하지 않음).
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
-COPY apps/web/package.json apps/web/
 RUN npm ci -w @tasty-log/shared -w @tasty-log/api --include-workspace-root
 COPY packages/shared packages/shared
 COPY apps/api apps/api
@@ -21,7 +19,6 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
-COPY apps/web/package.json apps/web/
 RUN npm ci -w @tasty-log/api --omit=dev && npm cache clean --force
 COPY --from=build /app/packages/shared/dist packages/shared/dist
 COPY --from=build /app/apps/api/dist apps/api/dist

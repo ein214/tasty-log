@@ -10,7 +10,8 @@ services:
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: .
     healthCheckPath: /api/v1/health
-    # main 병합 후 CI가 통과해야 배포한다(D-29).
+    # main에 push된 커밋은 CI가 통과해야 자동 배포된다(D-29). 최초 Blueprint 적용·Blueprint 자동 동기화·
+    # Manual Deploy는 이 조건과 별개로 배포하므로, 그 전에 대상 커밋의 CI 통과를 직접 확인한다(D-30).
     autoDeployTrigger: checksPass
     envVars:
       - key: DATABASE_SSL

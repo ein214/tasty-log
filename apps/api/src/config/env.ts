@@ -7,6 +7,23 @@ const optionalSecret = z
   .optional()
   .transform((value) => (value ? value : undefined));
 
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+const KAKAO_CALLBACK_PATH = '/api/v1/auth/kakao/callback';
+
+/**
+ * URL의 TLS 설정이 인증서 검증을 끄지 않는지.
+ * pg 8은 sslmode 생략·require·verify-ca·verify-full을 모두 verify-full로 처리한다(uselibpqcompat=true면 libpq 의미).
+ */
+function verifiesServerCertificate(databaseUrl: string): boolean {
+  const params = new URL(databaseUrl).searchParams;
+  const sslmode = params.get('sslmode');
+  if (params.get('ssl') === '0') return false;
+  if (params.get('uselibpqcompat') === 'true') {
+    return sslmode === null || sslmode === 'verify-full';
+  }
+  return !['disable', 'allow', 'prefer', 'no-verify'].includes(sslmode ?? '');
+}
+
 const envSchema = z
   .object({
     NODE_ENV: z
@@ -40,6 +57,9 @@ const envSchema = z
     /** AWS S3면 비우고, R2·MinIO는 엔드포인트 주소 */
     S3_ENDPOINT: z.url().optional(),
     S3_REGION: z.string().trim().min(1).default('auto'),
+    /** S3 인증 정보. S3Disk가 직접 읽지만 기동 전에 존재를 검사하려고 여기서도 받는다. */
+    AWS_ACCESS_KEY_ID: optionalSecret,
+    AWS_SECRET_ACCESS_KEY: optionalSecret,
     /** MinIO는 true */
     S3_FORCE_PATH_STYLE: z
       .enum(['true', 'false'])
@@ -47,7 +67,7 @@ const envSchema = z
       .transform((value) => value === 'true'),
     KAKAO_REDIRECT_URI: z
       .url()
-      .default('http://localhost:3000/api/v1/auth/kakao/callback'),
+      .default(`http://localhost:3000${KAKAO_CALLBACK_PATH}`),
   })
   .superRefine((env, ctx) => {
     if (env.STORAGE_DRIVER === 's3' && !env.S3_BUCKET) {
@@ -73,14 +93,69 @@ const envSchema = z
         message: '운영 환경에서는 true 또는 false로 정해야 해요.',
       });
     }
-    // 기본값(localhost)이 남으면 로그인 후 이동·Origin 검증·카카오 콜백이 모두 틀린 주소를 본다.
+    // pg는 URL의 sslmode를 DATABASE_SSL보다 우선한다(data-source.ts).
+    if (env.DATABASE_SSL && !verifiesServerCertificate(env.DATABASE_URL)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['DATABASE_URL'],
+        message:
+          'DATABASE_SSL=true인데 URL의 sslmode가 인증서 검증을 끄고 있어요. sslmode=verify-full을 쓰세요.',
+      });
+    }
+    // 같은 출처 프록시(D-03·D-13): 카카오 콜백은 웹 주소의 /api 아래로 들어온다.
     for (const key of ['WEB_ORIGIN', 'KAKAO_REDIRECT_URI'] as const) {
-      if (!env[key].startsWith('https://')) {
+      const url = new URL(env[key]);
+      if (url.protocol !== 'https:') {
         ctx.addIssue({
           code: 'custom',
           path: [key],
           message: '운영 환경에서는 https 주소여야 해요.',
         });
+      }
+      if (LOCAL_HOSTS.has(url.hostname)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: '운영 환경에서는 localhost 주소를 쓸 수 없어요.',
+        });
+      }
+    }
+    const callback = new URL(KAKAO_CALLBACK_PATH, env.WEB_ORIGIN).href;
+    if (new URL(env.KAKAO_REDIRECT_URI).href !== callback) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['KAKAO_REDIRECT_URI'],
+        message: `WEB_ORIGIN 기준 ${callback}이어야 해요.`,
+      });
+    }
+    if (env.STORAGE_DRIVER === 's3') {
+      if (env.S3_ENDPOINT) {
+        if (new URL(env.S3_ENDPOINT).protocol !== 'https:') {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['S3_ENDPOINT'],
+            message: '운영 환경에서는 https 주소여야 해요.',
+          });
+        }
+      } else if (env.S3_REGION === 'auto') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['S3_ENDPOINT'],
+          message:
+            'S3_REGION=auto(R2)면 필수예요. AWS S3면 S3_REGION을 실제 리전으로 정하세요.',
+        });
+      }
+      for (const key of [
+        'AWS_ACCESS_KEY_ID',
+        'AWS_SECRET_ACCESS_KEY',
+      ] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'STORAGE_DRIVER=s3면 운영 환경에서 필수예요.',
+          });
+        }
       }
     }
     for (const key of [

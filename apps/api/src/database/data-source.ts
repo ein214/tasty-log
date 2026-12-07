@@ -13,6 +13,7 @@ export function createDataSourceOptions(): DataSourceOptions {
   return {
     type: 'postgres',
     url: env.DATABASE_URL,
+    // URL에 sslmode가 있으면 pg가 이 값보다 URL을 우선한다. 운영 조합은 env.ts가 검사한다.
     ssl: env.DATABASE_SSL ? { rejectUnauthorized: true } : false,
     entities,
     migrations,

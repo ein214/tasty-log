@@ -6,7 +6,7 @@
 **/.env
 **/.env.*
 **/.storage
-.git
+**/.git
 .github
 .claude
 docs

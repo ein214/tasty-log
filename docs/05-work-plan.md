@@ -43,25 +43,28 @@
 
 ## R4.1 API 운영 빌드·시작·마이그레이션 결과 (2026-12-07)
 
-| 항목         | 결과                                                                                                                                                                                     |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 실행 방식    | 멀티 스테이지 `apps/api/Dockerfile`(shared·api만 빌드, 런타임은 devDependencies 없음·`node` 사용자·`NODE_ENV=production`) + 루트 `.dockerignore`(`.env` 제외) + `render.yaml` — D-30     |
-| 마이그레이션 | Render pre-deploy command는 유료 전용 → `CMD`에서 `migration:run && exec node dist/main.js` — D-31                                                                                       |
-| 환경변수     | 운영에서 `DATABASE_SSL` 명시, `WEB_ORIGIN`·`KAKAO_REDIRECT_URI` https 검증 추가(R-20) + 단위 테스트. 목록은 README "배포"                                                                |
-| 로컬 검증    | 이미지 빌드 → 로컬 PostgreSQL 새 DB(`host.docker.internal:5434`) 대상 실행: 마이그레이션 3개 적용, `/api/v1/health` 200, `/api/docs`·`/api/docs-json` 404, PID 1이 node, sharp 로드 확인 |
-| 실패 확인    | `DATABASE_SSL`·`KAKAO_ADMIN_KEY` 누락 → 환경변수 검증 실패로 종료(exit 1), 없는 DB → 마이그레이션 실패로 서버 미기동(exit 1)                                                             |
-| 검사         | `npm run check`, `npm run test:e2e` 통과                                                                                                                                                 |
-| 미검증       | Render 실제 빌드(amd64)·배포, Neon TLS 연결, R2 업로드 — R4.2·R3에서 확인                                                                                                                |
+| 항목         | 결과                                                                                                                                                                                                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 실행 방식    | 멀티 스테이지 `apps/api/Dockerfile`(shared·api만 빌드, 런타임은 devDependencies 없음·`node` 사용자·`NODE_ENV=production`) + 루트 `.dockerignore`(`.env` 제외) + `render.yaml` — D-30                                                                                                                                                        |
+| 마이그레이션 | Render pre-deploy command는 유료 전용 → `CMD`에서 `migration:run && exec node dist/main.js` — D-31                                                                                                                                                                                                                                          |
+| 환경변수     | 운영 모드 검증을 마이그레이션 전에 실행(R-20): `DATABASE_SSL` 명시·URL `sslmode`와 충돌 거부, `WEB_ORIGIN`·`KAKAO_REDIRECT_URI` https·localhost 금지·콜백 일치, S3 엔드포인트 https·키 존재 + 단위 테스트. 목록은 README "배포"                                                                                                             |
+| 로컬 검증    | 이미지 빌드 → 로컬 PostgreSQL 새 DB(`host.docker.internal:5434`) 대상 실행: 마이그레이션 3개 적용, `/api/v1/health` 200, `/api/docs`·`/api/docs-json` 404, PID 1이 node, sharp 로드 확인 / `--platform linux/amd64` 빌드·실행도 같은 결과                                                                                                   |
+| 실패 확인    | `DATABASE_SSL`·`KAKAO_ADMIN_KEY` 누락 → 환경변수 검증 실패로 종료(exit 1), 없는 DB → 마이그레이션 실패로 서버 미기동(exit 1) / 교차 리뷰 후 amd64 이미지로 `sslmode=disable`+`DATABASE_SSL=true`, S3 엔드포인트 http·누락, `AWS_SECRET_ACCESS_KEY` 누락, `WEB_ORIGIN` http·localhost, 콜백 불일치 → 모두 exit 1, `migrations` 테이블 미생성 |
+| 검사         | `npm run check`, `npm run test:e2e` 통과                                                                                                                                                                                                                                                                                                    |
+| 미검증       | Render 실제 빌드(amd64)·배포, Neon TLS 연결, R2 업로드 — R4.2·R3에서 확인                                                                                                                                                                                                                                                                   |
 
 ### R4.2 사용자 할 일 (Render 대시보드)
 
-1. R3.1(Neon)·R3.2(R2)가 끝나 DB 주소와 R2 키가 준비되어 있는지 확인한다.
+1. R3에서 만든 Neon 프로젝트의 **직접 연결** 주소(Neon 콘솔 Connect에서 "Connection pooling" 끔, 호스트에 `-pooler` 없음)를 `sslmode=verify-full`로 준비하고, R2 버킷·API 토큰 값을 준비한다(D-31).
 2. Render 가입 → GitHub 연결에서 `ein214/tasty-log` 저장소 접근만 허용한다.
-3. New → Blueprint → 저장소 선택 → `main`의 `render.yaml`을 읽어 `tastylog-api`(Docker, Free, Singapore)가 표시되는지 확인한다.
-4. `sync: false` 값을 입력한다(채팅에 붙여 넣지 않는다): `DATABASE_URL`(Neon pooler 주소), `WEB_ORIGIN`·`KAKAO_REDIRECT_URI`(Vercel 주소가 아직 없으면 `https://<예정 프로젝트명>.vercel.app` 형식으로 넣고 R5.1에서 고친다), `KAKAO_*` 3개(R5.2 전이면 임시 값, R5.2에서 교체), `S3_BUCKET`·`S3_ENDPOINT`·`AWS_ACCESS_KEY_ID`·`AWS_SECRET_ACCESS_KEY`(R2).
-5. Apply → 첫 배포 로그에서 마이그레이션 실행 후 `Nest application successfully started`가 나오는지 본다. 환경변수 검증 실패가 나오면 해당 변수를 고친 뒤 Manual Deploy.
-6. `https://<서비스>.onrender.com/api/v1/health` → `{"status":"ok","database":"up"}`, `/api/docs` → 404를 확인하고, 서비스 주소를 R5.1(Vercel rewrite 대상)용으로 기록한다.
-7. 확인 결과를 감독 세션에 알려 D-30·D-31 확정 여부를 승인한다.
+3. GitHub에서 `main`의 최신 커밋 CI가 통과했는지 확인한다. 최초 Blueprint 적용은 `checksPass`와 관계없이 바로 배포한다(D-30).
+4. New → Blueprint → 저장소 선택 → `main`의 `render.yaml`을 읽어 `tastylog-api`(Docker, Free, Singapore)가 표시되는지 확인한다.
+5. `sync: false` 값을 입력한다(채팅에 붙여 넣지 않는다): `DATABASE_URL`(1번 직접 연결 주소), `WEB_ORIGIN`(`https://<예정 프로젝트명>.vercel.app`, R5.1에서 실제 주소로 고침), `KAKAO_REDIRECT_URI`(정확히 `WEB_ORIGIN` + `/api/v1/auth/kakao/callback`), `KAKAO_*` 3개(R5.2 전이면 임시 값, R5.2에서 교체), `S3_BUCKET`·`S3_ENDPOINT`(https)·`AWS_ACCESS_KEY_ID`·`AWS_SECRET_ACCESS_KEY`(R2).
+6. Apply → 첫 배포 로그에서 마이그레이션 실행 후 `Nest application successfully started`가 나오는지 본다. 환경변수 검증 실패가 나오면 해당 변수를 고친다.
+7. Blueprint 설정에서 **Auto Sync를 끈다**. 켜 두면 `render.yaml` 변경이 CI 결과와 관계없이 반영·배포된다. 이후 `render.yaml`을 바꾸면 CI 통과를 확인하고 수동으로 Sync한다.
+8. Manual Deploy는 대상 커밋의 CI 통과를 GitHub에서 확인한 뒤에만 한다(환경변수 수정 후 재배포 포함).
+9. `https://<서비스>.onrender.com/api/v1/health` → `{"status":"ok","database":"up"}`, `/api/docs` → 404를 확인하고, 서비스 주소를 R5.1(Vercel rewrite 대상)용으로 기록한다.
+10. 확인 결과를 감독 세션에 알려 D-30·D-31 확정 여부를 승인한다.
 
 ## Phase 1 — Foundation
 

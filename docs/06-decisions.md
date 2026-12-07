@@ -189,13 +189,14 @@
 - **비용**: 둘 다 Render 무료. Docker는 이미지 빌드가 몇 분 더 걸려 무료 빌드 시간(월 한도)을 조금 더 쓴다.
 - **선택 이유**:
   - D-28(EC2 + Docker Compose)에서 같은 이미지를 그대로 쓴다. 2단계에서 바뀌는 것은 "어디서 실행하나"뿐이고, 1단계에서 이미 운영과 같은 이미지로 로컬 검증할 수 있다.
-  - 네이티브 런타임은 devDependencies 포함 설치·`NODE_ENV` 지정·워크스페이스 빌드 순서를 대시보드 명령 문자열로 관리하게 된다. Dockerfile은 그것을 코드로 남기고, devDependencies 없는 런타임 이미지·root 아닌 사용자(`node`)·`NODE_ENV=production` 고정(R-20의 "`NODE_ENV` 누락")을 함께 해결한다.
+  - 네이티브 런타임도 `render.yaml`에 `buildCommand`·`startCommand`·`NODE_ENV`를 선언할 수 있어 "코드로 남기는 것" 자체는 차이가 아니다. 차이는 실행 환경이다: 네이티브는 Render가 정한 OS·설치 방식(devDependencies 포함 빌드 결과가 그대로 실행 환경)을 쓰고, Docker는 devDependencies 없는 런타임 이미지·root 아닌 사용자(`node`)를 만들고 EC2에서도 같은 결과물을 실행한다.
+  - `NODE_ENV=production`은 이미지의 기본값(`ENV`)이다. 실행 환경이 변수를 따로 주지 않으면 운영 모드로 뜨므로 R-20의 "`NODE_ENV` 누락"을 막는다. 다만 Render 환경변수나 `docker run -e`로 덮어쓸 수 있으므로 운영 설정에서 다른 값을 주지 않는다.
   - sharp는 glibc용 미리 빌드된 바이너리를 쓰므로 `node:22-bookworm-slim`을 쓴다(alpine/musl 아님).
 - **포기한 것**: 빌드가 조금 느리다. 이미지가 약 600MB(로컬 arm64 기준, 런타임 `node_modules` 약 200MB)로 작지 않다 — typeorm 피어 의존성으로 TypeScript가 들어가고, sharp가 musl·wasm 바이너리도 함께 받는다. 지금은 줄이는 작업을 하지 않는다.
-- **운영 설정의 코드화**: `render.yaml`(Blueprint)에 런타임·무료 플랜·지역·Dockerfile 경로·헬스 체크(`/api/v1/health`)·비밀이 아닌 고정 값을 두고, 비밀·주소 값은 `sync: false`로 대시보드에서 입력한다. CI 통과 후에만 배포(`autoDeployTrigger: checksPass`).
-- **운영 환경변수 검증(R-20)**: `NODE_ENV=production`이면 `DATABASE_SSL` 명시, `WEB_ORIGIN`·`KAKAO_REDIRECT_URI`는 https, 카카오 키 3개, `STORAGE_DRIVER=s3`·`S3_BUCKET`이 없으면 기동이 실패한다. 변수 목록은 README "배포".
+- **운영 설정의 코드화**: `render.yaml`(Blueprint)에 런타임·무료 플랜·지역·Dockerfile 경로·헬스 체크(`/api/v1/health`)·비밀이 아닌 고정 값을 두고, 비밀·주소 값은 `sync: false`로 대시보드에서 입력한다. `autoDeployTrigger: checksPass`는 연결된 브랜치에 push된 커밋에만 적용된다. 최초 Blueprint 적용, Blueprint 자동 동기화(`render.yaml` 변경 반영), Manual Deploy는 별도 트리거라 CI 결과를 기다리지 않는다. 그래서 Blueprint 자동 동기화는 끄고(R4.2), 첫 적용과 수동 배포 전에는 대상 커밋의 CI 통과를 GitHub에서 확인한다.
+- **운영 환경변수 검증(R-20)**: `NODE_ENV=production`이면 마이그레이션 전에 다음을 검사해 하나라도 틀리면 기동이 실패한다 — `DATABASE_SSL` 명시, `DATABASE_SSL=true`인데 URL `sslmode`가 검증을 끄는 값(`disable`·`allow`·`prefer`·`no-verify`, `ssl=0`), `WEB_ORIGIN`·`KAKAO_REDIRECT_URI`의 https(파싱한 protocol 기준)·localhost 금지, 콜백이 `WEB_ORIGIN`+`/api/v1/auth/kakao/callback`과 일치(같은 출처 프록시, D-03·D-13), 카카오 키 3개, `STORAGE_DRIVER=s3`·`S3_BUCKET`·`AWS_ACCESS_KEY_ID`·`AWS_SECRET_ACCESS_KEY`, `S3_ENDPOINT` https(비우려면 `S3_REGION`이 `auto`가 아니어야 함). 키의 유효성·권한은 실제 사용 때 드러난다. 변수 목록은 README "배포".
 - **`TRUST_PROXY` 기본값의 위험**(R5.1에서 결정): 기본 `loopback`이면 Render에서는 API가 보는 IP가 Render 프록시·Vercel 프록시 주소라 모든 사용자가 rate limit 한 칸을 함께 쓴다(누군가 분당 30회를 채우면 다른 사람 로그인도 막힘). 반대로 너무 넓게(`true`) 열면 `X-Forwarded-For` 위조로 한도를 우회한다.
-- **바꿀 조건**: Render 무료 빌드 시간이 부족하거나 Docker 빌드가 반복해서 실패하면 네이티브 런타임으로 바꾼다. 이미지 크기가 EC2 배포 시간에 문제가 되면 줄인다.
+- **바꿀 조건**: Render 무료 빌드 시간이 부족하거나 Docker 빌드가 반복해서 실패하면 네이티브 런타임으로 바꾼다. 이미지 크기가 EC2 배포 시간에 문제가 되면 줄인다. 빌드 컨텍스트에 웹 `package.json`이 없어도 `npm ci -w`가 동작함을 amd64 빌드로 확인했다(2026-12-07).
 
 ### D-31. 배포 시 마이그레이션 — 컨테이너 시작 명령에서 먼저 실행 (제안, 2026-12-07)
 
@@ -207,9 +208,10 @@
 | 로컬에서 운영 DB에 직접 실행              | 가능      | 배포와 스키마 순서가 사람 손에 달림                          |
 
 - **비용**: 0원. 시작할 때마다(무료 플랜은 15분 무요청 후 잠들어 깨어날 때도) 마이그레이션 테이블 조회가 한 번 늘어 콜드 스타트가 조금 길어진다.
-- **선택 이유**: 무료 플랜에서 되는 방법 중 가장 단순하다. `&&`로 이어서 마이그레이션이 실패하면 서버가 뜨지 않고, Render는 새 인스턴스가 헬스 체크를 통과하지 못하면 배포를 취소하고 이전 인스턴스로 계속 서비스한다. 같은 `CMD`가 D-28 Docker Compose에서도 그대로 동작한다. `exec`로 node가 PID 1이 되어 종료 신호(SIGTERM)를 직접 받는다.
-- **포기한 것**: 인스턴스가 여러 개면 동시에 마이그레이션을 실행할 수 있다(지금은 1개, D-21과 같은 전제). 이전 인스턴스가 새 스키마로 잠깐 동작하므로 마이그레이션은 이전 코드와 호환되게(추가 → 사용 → 제거 순서) 써야 한다. 운영 DB에 대한 마이그레이션 로그는 Render 로그에만 남는다.
-- **바꿀 조건**: 유료 플랜으로 올리면 pre-deploy command로 옮긴다. 인스턴스를 늘리거나 2단계에서 배포 파이프라인(GitHub Actions)이 생기면 배포 단계의 별도 작업으로 분리한다.
+- **선택 이유**: 무료 플랜에서 되는 방법 중 가장 단순하다. `&&`로 이어서 마이그레이션이 실패하면 서버가 뜨지 않고, Render는 새 인스턴스가 헬스 체크를 통과하지 못하면 배포를 취소하고 이전 인스턴스로 계속 서비스한다. 같은 `CMD`가 D-28 Docker Compose에서도 그대로 동작한다. `exec` 이후에는 node가 PID 1이 되어 종료 신호(SIGTERM)를 직접 받는다. 그 전(마이그레이션 중)에는 `sh`가 PID 1이라 신호가 마이그레이션 프로세스에 전달되지 않는다.
+- **DB 연결**: Neon은 스키마 마이그레이션에 pooler(PgBouncer 트랜잭션 모드)가 아닌 직접 연결을 권장한다. 마이그레이션과 앱이 같은 `DATABASE_URL`을 쓰고 인스턴스가 하나라 운영 `DATABASE_URL`은 직접 연결 주소(`sslmode=verify-full`)로 둔다. 코드에서 URL을 나누지 않는다.
+- **포기한 것**: 인스턴스가 여러 개면 동시에 마이그레이션을 실행할 수 있다(지금은 1개, D-21과 같은 전제). 새 인스턴스가 헬스 체크에 실패해 Render가 배포를 취소하고 이전 인스턴스로 계속 서비스해도, 이미 커밋된 마이그레이션은 되돌려지지 않고 남는다. 배포 중에도 이전 인스턴스가 새 스키마로 잠깐 동작한다. 그래서 마이그레이션은 이전 코드와 호환되게(추가 → 사용 → 제거 순서) 써야 한다. 운영 DB에 대한 마이그레이션 로그는 Render 로그에만 남는다.
+- **바꿀 조건**: 유료 플랜으로 올리면 pre-deploy command로 옮긴다. 인스턴스를 늘리거나 2단계에서 배포 파이프라인(GitHub Actions)이 생기면 배포 단계의 별도 작업으로 분리한다. 연결 수 때문에 앱이 pooler를 써야 해지면 마이그레이션 CLI용 URL(직접 연결)만 따로 둔다.
 
 ### D-14. "정밀 평가"의 정의 (확정, 2026-11-24)
 
