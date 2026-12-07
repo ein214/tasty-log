@@ -116,7 +116,35 @@ npm run db:migrate
 
 ## 배포
 
-Phase 5에서 확정합니다. 현재 기본안은 [docs/06-decisions.md D-13](docs/06-decisions.md)을 참고하세요 (웹 Vercel, API 관리형 Node 호스팅, 관리형 PostgreSQL, S3 호환 스토리지).
+1단계는 웹 Vercel, API Render 무료, DB Neon, 사진 Cloudflare R2입니다([D-13](docs/06-decisions.md)). API는 컨테이너 이미지 하나로 배포하고([D-30](docs/06-decisions.md)), 컨테이너가 시작할 때 마이그레이션을 먼저 실행해 실패하면 서버를 띄우지 않습니다([D-31](docs/06-decisions.md)). Render 설정은 [`render.yaml`](render.yaml)에 있습니다.
+
+```bash
+# 저장소 루트에서 운영 이미지 빌드·로컬 실행
+docker build -f apps/api/Dockerfile -t tastylog-api .
+docker run --rm --env-file <운영 형식 env 파일> -p 4000:4000 tastylog-api
+```
+
+운영 API 환경변수 (헬스 체크 경로 `/api/v1/health`, Swagger는 운영에서 꺼짐). 아래 운영 검증은 모두 마이그레이션 전에 실행됩니다.
+
+- **Neon 연결 문자열**: 스키마 마이그레이션은 Neon 권장대로 직접 연결을 쓰고, API 인스턴스가 하나라 앱도 같은 주소를 씁니다(D-31). `sslmode=verify-full`로 적습니다. 사용 중인 pg 8.23은 `sslmode` 생략·`require`·`verify-ca`도 `verify-full`(인증서·호스트 검증)로 처리하지만, `require`는 경고를 내고 libpq 호환 모드(`uselibpqcompat=true`)에서는 검증 없이 암호화만 하는 뜻으로 바뀌므로 명시적으로 `verify-full`을 씁니다.
+- **`NODE_ENV`**: 이미지 기본값이 `production`입니다. 실행 환경에서 다른 값으로 덮어쓰지 않습니다.
+
+| 변수                                                             | 예시 형식                                                                                 | 필수        | 비밀 | 비고                                                                                                                                                      |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                                                       | `production`                                                                              | 이미지 고정 |      | Dockerfile `ENV`                                                                                                                                          |
+| `PORT`                                                           | `10000`                                                                                   | Render 제공 |      | Render가 자동으로 넣는다                                                                                                                                  |
+| `DATABASE_URL`                                                   | `postgres://<user>:<password>@<endpoint>.<region>.aws.neon.tech/<db>?sslmode=verify-full` | 필수        | 비밀 | Neon **직접 연결**(pooler 아님, 호스트에 `-pooler` 없음). `DATABASE_SSL=true`와 함께 `sslmode=disable`·`allow`·`prefer`·`no-verify`·`ssl=0`이면 기동 실패 |
+| `DATABASE_SSL`                                                   | `true`                                                                                    | 필수        |      | 운영에서 생략하면 기동 실패. URL에 `sslmode`가 있으면 pg가 URL을 우선한다                                                                                 |
+| `WEB_ORIGIN`                                                     | `https://<프로젝트>.vercel.app`                                                           | 필수        |      | https만, localhost 불가                                                                                                                                   |
+| `KAKAO_REDIRECT_URI`                                             | `https://<프로젝트>.vercel.app/api/v1/auth/kakao/callback`                                | 필수        |      | `WEB_ORIGIN` + `/api/v1/auth/kakao/callback`과 정확히 같아야 함(같은 출처 프록시), Kakao Developers 등록 값과 같게                                        |
+| `KAKAO_REST_API_KEY` · `KAKAO_CLIENT_SECRET` · `KAKAO_ADMIN_KEY` | (카카오 콘솔 값)                                                                          | 필수        | 비밀 |                                                                                                                                                           |
+| `STORAGE_DRIVER`                                                 | `s3`                                                                                      | 필수        |      | 운영에서 `local`이면 기동 실패                                                                                                                            |
+| `S3_BUCKET`                                                      | `tastylog-photos`                                                                         | 필수        |      |                                                                                                                                                           |
+| `S3_ENDPOINT`                                                    | `https://<account-id>.r2.cloudflarestorage.com`                                           | R2면 필수   |      | https만. AWS S3면 비우고 `S3_REGION`을 실제 리전으로                                                                                                      |
+| `S3_REGION`                                                      | `auto`                                                                                    | 기본값      |      | R2는 `auto`                                                                                                                                               |
+| `AWS_ACCESS_KEY_ID` · `AWS_SECRET_ACCESS_KEY`                    | (R2 API 토큰)                                                                             | 필수        | 비밀 | 비어 있으면 기동(마이그레이션) 전에 실패. 키의 유효성·권한은 실제 업로드·조회 때 확인된다                                                                 |
+| `TRUST_PROXY`                                                    | R5.1에서 결정                                                                             | 기본값      |      | 기본 `loopback`의 위험은 D-30 참고                                                                                                                        |
+| `RATE_LIMIT_PER_MINUTE`                                          | `30`                                                                                      | 기본값      |      |                                                                                                                                                           |
 
 ## 진행 상황
 

@@ -3,7 +3,7 @@
 > 기준: PRD §16(테스트 전략), §17(개발 우선순위), §20(DoD)
 > 각 작업은 "작업 → 검증(typecheck·lint·test) → 커밋" 단위로 진행한다. 체크 표시는 검증까지 끝난 항목만 한다.
 
-**다음 할 일**: R4.1 API 운영 빌드·시작 명령, 배포 시 마이그레이션, 운영 환경변수 목록(R-20)
+**다음 할 일**: R4.2 Render 서비스 생성(사용자) → API 배포 (아래 "R4.2 사용자 할 일")
 
 ## 재시작 로드맵 (2026-12-07~)
 
@@ -16,7 +16,7 @@
 | R2   | GitHub 원격(`ein214/tasty-log`, public), CI 실제 실행, `main` 브랜치 보호, Secret scanning·Push protection | CI 성공(2026-11-26 푸시)                        | 완료 2026-12-07                                                |
 | R3.1 | **(사용자)** Neon 프로젝트 생성 → 로컬에서 원격 DB로 마이그레이션 실행                                     | 마이그레이션 up, `/health` DB 확인              | 완료 2026-12-07                                                |
 | R3.2 | **(사용자)** R2 버킷·API 토큰 생성 → 로컬 API를 R2에 붙여 업로드·조회·삭제                                 | 수동 확인, 버킷 비공개 확인                     | 완료 2026-12-07                                                |
-| R4.1 | API 운영 빌드·시작 명령, 배포 시 마이그레이션, 운영 환경변수 목록(R-20)                                    | 운영 모드 로컬 실행, 환경변수 누락 시 시작 실패 |                                                                |
+| R4.1 | API 운영 빌드·시작 명령, 배포 시 마이그레이션, 운영 환경변수 목록(R-20)                                    | 운영 모드 로컬 실행, 환경변수 누락 시 시작 실패 | 완료 2026-12-07                                                |
 | R4.2 | **(사용자)** Render 서비스 생성 → API 배포                                                                 | 운영 `/health` 200, Swagger 비노출              |                                                                |
 | R5.1 | **(사용자)** Vercel 프로젝트 → 웹 배포, `/api` rewrite 대상·`TRUST_PROXY` 결정                             | 웹 → API 프록시 응답, D-기록                    |                                                                |
 | R5.2 | **(사용자)** 카카오 앱 등록·운영 Redirect URI → 실제 로그인·로그아웃·탈퇴                                  | 수동 확인                                       |                                                                |
@@ -40,6 +40,31 @@
 | 사진   | R2 버킷 `tasty-log-photos`, 버킷 하나에 한정한 Object Read & Write 토큰. `S3Disk`로 쓰기·존재 확인·삭제 성공, 서명 없는 요청은 400(비공개)   |
 | 분리   | Neon·R2는 운영 전용. 로컬 개발은 Docker PostgreSQL(5434) + 로컬 디스크. 운영 값은 R4.2에서 Render 환경변수로 옮긴다                          |
 | 미검증 | API 경유 사진 업로드 전체 흐름은 R4.2 배포 후 확인(통합 테스트는 메모리 디스크)                                                              |
+
+## R4.1 API 운영 빌드·시작·마이그레이션 결과 (2026-12-07)
+
+| 항목         | 결과                                                                                                                                                                                                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 실행 방식    | 멀티 스테이지 `apps/api/Dockerfile`(shared·api만 빌드, 런타임은 devDependencies 없음·`node` 사용자·`NODE_ENV=production`) + 루트 `.dockerignore`(`.env` 제외) + `render.yaml` — D-30                                                                                                                                                        |
+| 마이그레이션 | Render pre-deploy command는 유료 전용 → `CMD`에서 `migration:run && exec node dist/main.js` — D-31                                                                                                                                                                                                                                          |
+| 환경변수     | 운영 모드 검증을 마이그레이션 전에 실행(R-20): `DATABASE_SSL` 명시·URL `sslmode`와 충돌 거부, `WEB_ORIGIN`·`KAKAO_REDIRECT_URI` https·localhost 금지·콜백 일치, S3 엔드포인트 https·키 존재 + 단위 테스트. 목록은 README "배포"                                                                                                             |
+| 로컬 검증    | 이미지 빌드 → 로컬 PostgreSQL 새 DB(`host.docker.internal:5434`) 대상 실행: 마이그레이션 3개 적용, `/api/v1/health` 200, `/api/docs`·`/api/docs-json` 404, PID 1이 node, sharp 로드 확인 / `--platform linux/amd64` 빌드·실행도 같은 결과                                                                                                   |
+| 실패 확인    | `DATABASE_SSL`·`KAKAO_ADMIN_KEY` 누락 → 환경변수 검증 실패로 종료(exit 1), 없는 DB → 마이그레이션 실패로 서버 미기동(exit 1) / 교차 리뷰 후 amd64 이미지로 `sslmode=disable`+`DATABASE_SSL=true`, S3 엔드포인트 http·누락, `AWS_SECRET_ACCESS_KEY` 누락, `WEB_ORIGIN` http·localhost, 콜백 불일치 → 모두 exit 1, `migrations` 테이블 미생성 |
+| 검사         | `npm run check`, `npm run test:e2e` 통과                                                                                                                                                                                                                                                                                                    |
+| 미검증       | Render 실제 빌드(amd64)·배포, Neon TLS 연결, R2 업로드 — R4.2·R3에서 확인                                                                                                                                                                                                                                                                   |
+
+### R4.2 사용자 할 일 (Render 대시보드)
+
+1. R3에서 만든 Neon 프로젝트의 **직접 연결** 주소(Neon 콘솔 Connect에서 "Connection pooling" 끔, 호스트에 `-pooler` 없음)를 `sslmode=verify-full`로 준비하고, R2 버킷·API 토큰 값을 준비한다(D-31).
+2. Render 가입 → GitHub 연결에서 `ein214/tasty-log` 저장소 접근만 허용한다.
+3. GitHub에서 `main`의 최신 커밋 CI가 통과했는지 확인한다. 최초 Blueprint 적용은 `checksPass`와 관계없이 바로 배포한다(D-30).
+4. New → Blueprint → 저장소 선택 → `main`의 `render.yaml`을 읽어 `tastylog-api`(Docker, Free, Singapore)가 표시되는지 확인한다.
+5. `sync: false` 값을 입력한다(채팅에 붙여 넣지 않는다): `DATABASE_URL`(1번 직접 연결 주소), `WEB_ORIGIN`(`https://<예정 프로젝트명>.vercel.app`, R5.1에서 실제 주소로 고침), `KAKAO_REDIRECT_URI`(정확히 `WEB_ORIGIN` + `/api/v1/auth/kakao/callback`), `KAKAO_*` 3개(R5.2 전이면 임시 값, R5.2에서 교체), `S3_BUCKET`·`S3_ENDPOINT`(https)·`AWS_ACCESS_KEY_ID`·`AWS_SECRET_ACCESS_KEY`(R2).
+6. Apply → 첫 배포 로그에서 마이그레이션 실행 후 `Nest application successfully started`가 나오는지 본다. 환경변수 검증 실패가 나오면 해당 변수를 고친다.
+7. Blueprint 설정에서 **Auto Sync를 끈다**. 켜 두면 `render.yaml` 변경이 CI 결과와 관계없이 반영·배포된다. 이후 `render.yaml`을 바꾸면 CI 통과를 확인하고 수동으로 Sync한다.
+8. Manual Deploy는 대상 커밋의 CI 통과를 GitHub에서 확인한 뒤에만 한다(환경변수 수정 후 재배포 포함).
+9. `https://<서비스>.onrender.com/api/v1/health` → `{"status":"ok","database":"up"}`, `/api/docs` → 404를 확인하고, 서비스 주소를 R5.1(Vercel rewrite 대상)용으로 기록한다.
+10. 확인 결과를 감독 세션에 알려 D-30·D-31 확정 여부를 승인한다.
 
 ## Phase 1 — Foundation
 
