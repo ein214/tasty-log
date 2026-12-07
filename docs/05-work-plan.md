@@ -3,7 +3,7 @@
 > 기준: PRD §16(테스트 전략), §17(개발 우선순위), §20(DoD)
 > 각 작업은 "작업 → 검증(typecheck·lint·test) → 커밋" 단위로 진행한다. 체크 표시는 검증까지 끝난 항목만 한다.
 
-**다음 할 일**: R4.2 Render 서비스 생성(사용자) → API 배포 (아래 "R4.2 사용자 할 일")
+**다음 할 일**: R5.1 Vercel 프로젝트(사용자) → 웹 배포, `/api` rewrite를 `https://tastylog-api.onrender.com`으로, `TRUST_PROXY` 결정
 
 ## 재시작 로드맵 (2026-12-07~)
 
@@ -17,7 +17,7 @@
 | R3.1 | **(사용자)** Neon 프로젝트 생성 → 로컬에서 원격 DB로 마이그레이션 실행                                     | 마이그레이션 up, `/health` DB 확인              | 완료 2026-12-07                                                |
 | R3.2 | **(사용자)** R2 버킷·API 토큰 생성 → 로컬 API를 R2에 붙여 업로드·조회·삭제                                 | 수동 확인, 버킷 비공개 확인                     | 완료 2026-12-07                                                |
 | R4.1 | API 운영 빌드·시작 명령, 배포 시 마이그레이션, 운영 환경변수 목록(R-20)                                    | 운영 모드 로컬 실행, 환경변수 누락 시 시작 실패 | 완료 2026-12-07                                                |
-| R4.2 | **(사용자)** Render 서비스 생성 → API 배포                                                                 | 운영 `/health` 200, Swagger 비노출              |                                                                |
+| R4.2 | **(사용자)** Render 서비스 생성 → API 배포                                                                 | 운영 `/health` 200, Swagger 비노출              | 완료 2026-12-07                                                |
 | R5.1 | **(사용자)** Vercel 프로젝트 → 웹 배포, `/api` rewrite 대상·`TRUST_PROXY` 결정                             | 웹 → API 프록시 응답, D-기록                    |                                                                |
 | R5.2 | **(사용자)** 카카오 앱 등록·운영 Redirect URI → 실제 로그인·로그아웃·탈퇴                                  | 수동 확인                                       |                                                                |
 | R6   | 폴드 실기기(접은·펼친 화면)에서 첫 기록, 콜드 스타트·사진 업로드 크기 측정                                 | 측정값 기록, D-13 바꿀 조건 판단                |                                                                |
@@ -52,6 +52,16 @@
 | 실패 확인    | `DATABASE_SSL`·`KAKAO_ADMIN_KEY` 누락 → 환경변수 검증 실패로 종료(exit 1), 없는 DB → 마이그레이션 실패로 서버 미기동(exit 1) / 교차 리뷰 후 amd64 이미지로 `sslmode=disable`+`DATABASE_SSL=true`, S3 엔드포인트 http·누락, `AWS_SECRET_ACCESS_KEY` 누락, `WEB_ORIGIN` http·localhost, 콜백 불일치 → 모두 exit 1, `migrations` 테이블 미생성 |
 | 검사         | `npm run check`, `npm run test:e2e` 통과                                                                                                                                                                                                                                                                                                    |
 | 미검증       | Render 실제 빌드(amd64)·배포, Neon TLS 연결, R2 업로드 — R4.2·R3에서 확인                                                                                                                                                                                                                                                                   |
+
+## R4.2 Render 배포 결과 (2026-12-07)
+
+| 항목         | 결과                                                                                                                                                                        |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 서비스       | `https://tastylog-api.onrender.com` (Blueprint, Docker, Free, Singapore)                                                                                                    |
+| 확인         | `/api/v1/health` → `{"status":"ok","database":"up"}` 200, `/api/docs` 404, Cloudflare → Render 경유 HTTPS                                                                   |
+| 첫 배포 실패 | `KAKAO_REDIRECT_URI`가 https·`WEB_ORIGIN` 기준 콜백과 달라 운영 설정 검증이 **마이그레이션 전에** 기동을 멈춤(exit 1). 값 수정 후 재배포 성공 — 검증이 의도대로 동작한 사례 |
+| 임시 값      | `WEB_ORIGIN`·`KAKAO_REDIRECT_URI`는 `https://tasty-log.vercel.app` 기준 예정 값, 카카오 키 3개는 임시 값. R5.1·R5.2에서 교체                                                |
+| 남은 확인    | Blueprint Auto Sync 끔 여부, D-30·D-31 확정(사용자 승인), 콜드 스타트 측정(R6)                                                                                              |
 
 ### R4.2 사용자 할 일 (Render 대시보드)
 
